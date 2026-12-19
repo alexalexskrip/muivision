@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Главная{% endblock %}
+
+{% block hero %}
+{% if carousel %}
+<section class="strip" aria-label="Новые видео">
+  <div class="strip__track" data-carousel>
+    {% for video in carousel %}
+    <a class="strip__item" href="{{ video.get_absolute_url }}">
+      <span class="strip__thumb">
+        {% if video.thumbnail %}<img src="{{ video.thumbnail.url }}" alt="" loading="lazy">{% endif %}
+        <span class="badge badge--time">{{ video.duration_display }}</span>
+      </span>
+      <span class="strip__text">
+        <span class="strip__title">{{ video.title }}</span>
+        <span class="strip__meta">{{ video.uploaded_by.last_name }} · {{ video.published_at|ago }}</span>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  <button class="strip__next" type="button" data-carousel-next aria-label="Прокрутить ленту">
+    <svg class="icon"><use href="#i-chevron"/></svg>
+  </button>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if not carousel %}
+  <section class="card empty">
+    <h1>Видео пока нет</h1>
+    <p>Опубликованные лекции появятся здесь. Для демонстрации выполните <code>py manage.py seed_videos</code>.</p>
+  </section>
+{% else %}
+  <h1 class="visually-hidden">Главная</h1>
+  {# Верхний ряд по макету: три колонки с крупной карточкой #}
+  <div class="columns">
+    {% if recommended %}
+    <section aria-labelledby="h-rec">
+      <h2 class="section-title" id="h-rec">{% if user.is_authenticated %}Рекомендуем вам{% else %}Новое{% endif %}</h2>
+      {% with video=recommended.0 size='lg' %}{% include "videos/_card.html" %}{% endwith %}
+    </section>
+    {% endif %}
+    {% if popular %}
+    <section aria-labelledby="h-pop">
+      <h2 class="section-title" id="h-pop">Популярное</h2>
+      {% with video=popular.0 size='lg' %}{% include "videos/_card.html" %}{% endwith %}
+    </section>
+    {% endif %}
+    {% if lectures %}
+    <section aria-labelledby="h-lec">
+      <h2 class="section-title" id="h-lec">Лекции университета</h2>
+      {% with video=lectures.0 size='lg' %}{% include "videos/_card.html" %}{% endwith %}
+    </section>
+    {% endif %}
+  </div>
+
+  {% if recommended|length > 1 %}
+  <section class="block" aria-labelledby="h-rec-more">
+    <h2 class="section-title" id="h-rec-more">Ещё для вас</h2>
+    <div class="grid">{% for video in recommended|slice:"1:" %}{% include "videos/_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if popular|length > 1 %}
+  <section class="block" aria-labelledby="h-pop-more">
+    <h2 class="section-title" id="h-pop-more">Самое просматриваемое</h2>
+    <div class="grid">{% for video in popular|slice:"1:" %}{% include "videos/_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if lectures|length > 1 %}
+  <section class="block" aria-labelledby="h-lec-more">
+    <h2 class="section-title" id="h-lec-more">Новые лекции курсов</h2>
+    <div class="grid">{% for video in lectures|slice:"1:" %}{% include "videos/_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

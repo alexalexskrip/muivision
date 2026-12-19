@@ -1,0 +1,14 @@
+{# Период и печать — одной строкой над графиками #}
+<div class="an-toolbar">
+  <nav class="tabs tabs--compact" aria-label="Период">
+    {% for days, label in periods %}
+    <a href="?days={{ days }}" class="tabs__item{% if period.days == days %} is-active{% endif %}"{% if period.days == days %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <span class="muted an-toolbar__span">{{ period.start|date:"j E" }} — {{ period.end|date:"j E Y" }}</span>
+  <button type="button" class="btn btn--light btn--sm an-print" data-print>Печать / PDF</button>
+</div>
+{% if demo_views %}
+<p class="an-note" role="note"><strong>Демонстрационные данные.</strong> {{ demo_views }} из просмотров за период
+  сгенерированы командой <code>seed_analytics</code>, чтобы показать графики; реальные просмотры учитываются плеером.</p>
+{% endif %}

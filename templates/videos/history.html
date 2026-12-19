@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}История{% endblock %}
+{% block content %}
+<h1>История просмотра</h1>
+{% if items %}
+<div class="grid">
+  {% for item in items %}
+  <div class="history-item">
+    {% with video=item.video %}{% include "videos/_card.html" %}{% endwith %}
+    {% if item.video.duration_seconds %}
+    <div class="progress" role="progressbar" aria-label="Просмотрено" aria-valuemin="0" aria-valuemax="{{ item.video.duration_seconds }}" aria-valuenow="{{ item.current_position_seconds }}">
+      <span style="width: {% widthratio item.current_position_seconds item.video.duration_seconds 100 %}%"></span>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% include "_pagination.html" %}
+{% else %}
+<p class="card empty">Вы ещё ничего не смотрели. Начните с <a href="{% url 'home' %}">главной страницы</a>.</p>
+{% endif %}
+{% endblock %}

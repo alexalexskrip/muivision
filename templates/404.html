@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена{% endblock %}
+{% block content %}
+<section class="card empty">
+  <h1>Страница не найдена</h1>
+  <p>Возможно, видео снято с публикации или ссылка устарела.</p>
+  <a class="btn" href="{% url 'home' %}">На главную</a>
+</section>
+{% endblock %}

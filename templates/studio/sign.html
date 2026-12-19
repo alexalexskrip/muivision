@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Сурдоперевод: {{ video.title }}{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Сурдоперевод: глоссы РЖЯ</h1>
+  {% include "studio/_back_link.html" %}
+</div>
+<p class="muted">{{ video.title }} · режим ИИ: {{ video.get_ai_mode_display|lower }}</p>
+
+{% if video.ai_mode == 'manual' %}
+  <p class="card empty">В ручном режиме сурдоперевод — это видео переводчика, которое загружается на странице
+    <a href="{% url 'studio_edit' video.uid %}">редактирования</a>. Глоссы не строятся.</p>
+{% elif not sub %}
+  <p class="card empty">Глоссы строятся по русским субтитрам, а их пока нет.
+    {% if busy %}Идёт обработка…{% else %}<a href="{% url 'studio_subtitles' video.uid %}">Перейти к субтитрам</a>.{% endif %}</p>
+{% else %}
+
+<div class="sign-summary card">
+  <div class="sign-summary__status">
+    {% if track %}
+      <span class="status status--sign-{{ track.status }}">{{ track.get_status_display }}</span>
+      {% if track.edited_manually %}<span class="badge badge--inline">исправлено вручную</span>{% endif %}
+    {% elif busy %}
+      <span class="status status--processing">Строится…</span>
+    {% else %}
+      <span class="status">Нет дорожки</span>
+    {% endif %}
+    {% if busy %}<span class="muted">Глоссирование: {{ job.get_status_display|lower }}</span>{% endif %}
+  </div>
+
+  {% if metrics and not metrics.skipped %}
+  <dl class="facts facts--row">
+    <div><dt>Покрытие словарём</dt><dd>{% widthratio metrics.coverage 1 100 %} %</dd></div>
+    <div><dt>Жестов</dt><dd>{{ metrics.glosses }}</dd></div>
+    <div><dt>Дактилем</dt><dd>{{ metrics.fingerspelled }}</dd></div>
+    <div><dt>Макс. ускорение</dt><dd>×{{ metrics.max_speedup|floatformat:1 }}</dd></div>
+    <div><dt>Средняя задержка</dt><dd>{{ metrics.avg_lag|floatformat:2 }} с</dd></div>
+  </dl>
+  {% elif metrics.skipped %}
+  <p class="muted">Последняя сборка пропущена: {{ metrics.skipped }}.</p>
+  {% endif %}
+  {% if job.status == 'failed' %}<p class="field__error">Глоссирование не удалось: {{ job.error|truncatechars:160 }}</p>{% endif %}
+
+  <div class="subs-actions">
+    {% if track and track.status == 'review' %}
+    <form method="post" action="{% url 'studio_sign_approve' video.uid %}">{% csrf_token %}
+      <button class="btn btn--sm" type="submit">Утвердить — показать студентам</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'studio_sign_rebuild' video.uid %}"
+          {% if track.edited_manually %}onsubmit="return confirm('Ручные правки глоссов будут заменены. Пересобрать?');"{% endif %}>
+      {% csrf_token %}
+      <button class="btn btn--light btn--sm" type="submit" {% if busy %}disabled{% endif %}>Пересобрать из субтитров</button>
+    </form>
+  </div>
+
+  {% if metrics.unknown %}
+  <details class="sign-unknown">
+    <summary>Слова не из словаря — переданы дактилем ({{ metrics.unknown|length }})</summary>
+    <p>{% for w in metrics.unknown %}<span class="gloss gloss--fingerspell">{{ w }}</span> {% endfor %}</p>
+    <p class="field__help">Добавьте жесты для частых терминов в словарь{% if user.is_staff %} —
+      <a href="{% url 'admin:ai_gesture_add' %}">новый жест</a>{% else %} (через модератора){% endif %}, затем пересоберите глоссы.</p>
+  </details>
+  {% endif %}
+</div>
+
+{% if track %}
+<form method="post" class="card sign-table-wrap">
+  {% csrf_token %}
+  <input type="hidden" name="page" value="{{ page_obj.number }}">
+  <p class="field__help">Запись глоссов: жесты — словами через пробел (СТУДЕНТ ЛЕКЦИЯ), дактиль — с решёткой (#SQL),
+    числа — цифрами, маркеры времени — БЫЛО и БУДЕТ, отрицание — НЕ. Синие — жесты словаря, пунктир — дактиль,
+    красные — нет в словаре.</p>
+  <table class="table sign-table">
+    <thead><tr><th scope="col">Время</th><th scope="col">Субтитры</th><th scope="col">Глоссы РЖЯ</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td class="sign-table__time">{{ row.seg.start|timecode }}</td>
+        <td class="sign-table__text">{{ row.seg.text|linebreaksbr }}</td>
+        <td>
+          <div class="gloss-chips" aria-hidden="true">
+            {% for g in row.glosses %}<span class="gloss gloss--{{ g.kind }}{% if g.unknown %} gloss--unknown{% endif %}" title="{{ g.word }}">{% if g.kind == 'fingerspell' %}#{% endif %}{{ g.gloss }}</span>{% empty %}<span class="muted">—</span>{% endfor %}
+          </div>
+          <label class="visually-hidden" for="seg-{{ row.n }}">Глоссы реплики {{ row.seg.start|timecode }}</label>
+          <input class="field__input sign-input" id="seg-{{ row.n }}" name="seg-{{ row.n }}" value="{{ row.text }}" spellcheck="false">
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="subs-editor__foot">
+    {% include "_pagination.html" %}
+    <span class="player__spacer"></span>
+    <button type="submit" class="btn">Сохранить правки</button>
+  </div>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

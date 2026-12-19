@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Уведомления{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Уведомления</h1>
+  {% if unread_ids %}
+  <form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}
+    <button class="btn btn--light btn--sm" type="submit">Отметить все прочитанными</button></form>
+  {% endif %}
+</div>
+{% if page_obj.object_list %}
+<ul class="notes card">
+  {% for n in page_obj.object_list %}
+  <li class="notes__item{% if n.pk in unread_ids %} is-unread{% endif %}">
+    {% if n.url %}<a href="{% url 'notification_go' n.pk %}">{{ n.text }}</a>{% else %}{{ n.text }}{% endif %}
+    {% if n.pk in unread_ids %}<span class="visually-hidden">(новое)</span>{% endif %}
+    <small class="muted">{{ n.created_at|date:"j E, H:i" }}</small>
+  </li>
+  {% endfor %}
+</ul>
+{% include "_pagination.html" %}
+{% else %}
+<p class="card empty">Уведомлений пока нет. Здесь появятся решения модератора по вашим видео.</p>
+{% endif %}
+{% endblock %}

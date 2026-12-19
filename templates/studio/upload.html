@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Загрузка видео{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Загрузка видео</h1>
+  <a class="btn btn--light" href="{% url 'studio' %}">Мои видео</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="card studio-form" id="upload-form"
+      data-init-url="{% url 'upload_init' %}" data-chunk-url="{% url 'upload_chunk' '00000000-0000-0000-0000-000000000000' %}"
+      data-chunk-size="{{ chunk_size }}" data-max-size="{{ max_size }}" data-allowed="{{ allowed|join:',' }}">
+  {% csrf_token %}
+  {{ form.upload_id }}
+  {% for e in form.non_field_errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+
+  <div class="dropzone" data-dropzone>
+    <svg class="icon dropzone__icon" aria-hidden="true"><use href="#i-upload"/></svg>
+    <p><strong>Перетащите видеофайл сюда</strong> или</p>
+    <label class="btn" for="{{ form.file.id_for_label }}">Выбрать файл</label>
+    {{ form.file }}
+    <p class="field__help">{{ allowed|join:", "|upper }} · до {{ max_size|filesizeformat }}. Если связь оборвётся, загрузка продолжится с того же места.</p>
+    {% for e in form.file.errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+  </div>
+
+  <div class="upload-progress" data-progress hidden>
+    <div class="upload-progress__row">
+      <span data-progress-name></span>
+      <span data-progress-text aria-live="polite"></span>
+    </div>
+    <div class="progress progress--lg"><span data-progress-bar style="width:0"></span></div>
+    <div class="upload-progress__actions">
+      <button type="button" class="btn btn--light btn--sm" data-pause>Пауза</button>
+      <button type="button" class="btn btn--light btn--sm" data-resume hidden>Продолжить</button>
+    </div>
+  </div>
+
+  {% include "studio/_meta_fields.html" %}
+
+  <div class="studio-form__actions">
+    <button type="submit" class="btn" data-submit>Сохранить и отправить в обработку</button>
+    <a href="{% url 'studio' %}" class="btn btn--light">Отмена</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/upload.js' %}" defer></script>{% endblock %}

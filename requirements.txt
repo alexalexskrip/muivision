@@ -1,0 +1,10 @@
+# Ядро
+Django>=6.1,<6.2
+Pillow>=11                   # превью видео (ImageField)
+
+# ИИ
+faster-whisper==1.2.1        # распознавание речи (Whisper на CTranslate2, CPU/GPU)
+pymorphy3>=2.0               # морфология русского языка для перевода в глоссы РЖЯ
+
+# Сервер
+waitress>=3.0                # WSGI-сервер для тестового/боевого запуска (Windows и Linux)

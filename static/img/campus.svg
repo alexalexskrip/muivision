@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <!-- Условное изображение университетского корпуса для фона страниц входа/регистрации -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9c3c7"/>
+      <stop offset="1" stop-color="#f3e9ea"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4eeee"/>
+      <stop offset="1" stop-color="#d8cfd0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <!-- деревья -->
+  <g fill="#6f7d5c" opacity=".75">
+    <circle cx="90" cy="560" r="120"/><circle cx="210" cy="610" r="100"/>
+    <circle cx="1480" cy="540" r="130"/><circle cx="1380" cy="620" r="95"/>
+  </g>
+  <!-- основной корпус -->
+  <rect x="260" y="250" width="1080" height="560" fill="url(#wall)"/>
+  <rect x="260" y="230" width="1080" height="28" fill="#cbbfc1"/>
+  <!-- портик -->
+  <polygon points="600,250 800,150 1000,250" fill="#e9e1e2" stroke="#c4b6b8" stroke-width="6"/>
+  <rect x="590" y="250" width="420" height="30" fill="#d4c8ca"/>
+  <g fill="#fbf8f8" stroke="#cfc3c5" stroke-width="3">
+    <rect x="615" y="280" width="34" height="440"/><rect x="695" y="280" width="34" height="440"/>
+    <rect x="775" y="280" width="34" height="440"/><rect x="855" y="280" width="34" height="440"/>
+    <rect x="935" y="280" width="34" height="440"/>
+  </g>
+  <!-- окна -->
+  <g fill="#8e9bab" opacity=".85">
+    <rect x="300" y="300" width="60" height="90"/><rect x="390" y="300" width="60" height="90"/><rect x="480" y="300" width="60" height="90"/>
+    <rect x="300" y="440" width="60" height="90"/><rect x="390" y="440" width="60" height="90"/><rect x="480" y="440" width="60" height="90"/>
+    <rect x="300" y="580" width="60" height="90"/><rect x="390" y="580" width="60" height="90"/><rect x="480" y="580" width="60" height="90"/>
+    <rect x="1060" y="300" width="60" height="90"/><rect x="1150" y="300" width="60" height="90"/><rect x="1240" y="300" width="60" height="90"/>
+    <rect x="1060" y="440" width="60" height="90"/><rect x="1150" y="440" width="60" height="90"/><rect x="1240" y="440" width="60" height="90"/>
+    <rect x="1060" y="580" width="60" height="90"/><rect x="1150" y="580" width="60" height="90"/><rect x="1240" y="580" width="60" height="90"/>
+  </g>
+  <!-- вход -->
+  <rect x="740" y="600" width="120" height="120" fill="#7a1426" opacity=".8"/>
+  <!-- лестница и площадь -->
+  <rect x="560" y="720" width="480" height="18" fill="#cfc5c6"/>
+  <rect x="540" y="738" width="520" height="18" fill="#c6bbbd"/>
+  <rect x="0" y="756" width="1600" height="144" fill="#b9aeb0"/>
+</svg>

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Словарь жестов РЖЯ{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Словарь жестов РЖЯ</h1>
+</div>
+<p class="muted">Жесты, которые использует ИИ-сурдоперевод. Нажмите на жест, чтобы увидеть его в исполнении аватара.
+  Слова, которых нет в словаре, аватар показывает дактилем — побуквенно.</p>
+
+<div class="dict-layout">
+  <section class="dict-list" aria-labelledby="dict-list-title">
+    <h2 class="visually-hidden" id="dict-list-title">Список жестов</h2>
+    <form class="dict-search" role="search">
+      <label class="visually-hidden" for="dict-q">Поиск жеста</label>
+      <input id="dict-q" class="field__input" type="search" name="word" value="{{ query }}" placeholder="Найти слово или глосс">
+      <button class="btn btn--sm" type="submit">Найти</button>
+      <span class="muted">{{ total }} жест{{ total|plural:",а,ов" }}</span>
+    </form>
+    {% for topic, gestures in groups %}
+    <h3 class="dict-topic">{{ topic|capfirst }}</h3>
+    <ul class="dict-items">
+      {% for g in gestures %}
+      <li><button type="button" class="dict-item" data-gloss="{{ g.gloss }}" data-ms="{{ g.duration_ms }}"
+                  data-verified="{{ g.verified|yesno:'1,0' }}" data-custom="{{ g.animation|yesno:'1,0' }}"
+                  title="{{ g.lemma }}{% if g.synonyms %}: {{ g.synonyms }}{% endif %}">
+        {{ g.gloss }}<small>{{ g.lemma }}</small></button></li>
+      {% endfor %}
+    </ul>
+    {% empty %}
+    <p class="card empty">Ничего не найдено.</p>
+    {% endfor %}
+  </section>
+
+  <aside class="dict-preview card" aria-labelledby="dict-preview-title">
+    <h2 class="section-title" id="dict-preview-title">Предпросмотр</h2>
+    <div class="dict-stage" data-stage></div>
+    <p class="dict-caption" data-caption aria-live="polite">Выберите жест</p>
+    <p class="field__help" data-note></p>
+    <form class="dict-spell" data-spell>
+      <label for="dict-spell">Показать дактилем</label>
+      <div class="dict-spell__row">
+        <input id="dict-spell" class="field__input" maxlength="20" placeholder="Например: МУИВ">
+        <button class="btn btn--light btn--sm" type="submit">Показать</button>
+      </div>
+    </form>
+  </aside>
+</div>
+{{ animations|json_script:"dict-animations" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/avatar.js' %}" defer></script>
+<script src="{% static 'js/signs.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Плейлисты{% endblock %}
+{% block content %}
+<h1>Плейлисты</h1>
+{% for playlist in playlists %}
+<section class="block">
+  <h2 class="section-title">{{ playlist.title }} <small class="muted">· {{ playlist.videos.count }} {{ playlist.videos.count|plural:"видео,видео,видео" }}</small></h2>
+  <div class="grid">{% for video in playlist.videos.all %}{% include "videos/_card.html" %}{% endfor %}</div>
+</section>
+{% empty %}
+<p class="card empty">Плейлистов пока нет. Добавлять видео в плейлисты можно будет со страницы просмотра.</p>
+{% endfor %}
+{% endblock %}

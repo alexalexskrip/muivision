@@ -1,0 +1,16 @@
+# systemd: сайт MUIVision. Скопировать в /etc/systemd/system/, поправить пути и пользователя:
+#   sudo cp deploy/muivision.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now muivision
+[Unit]
+Description=MUIVision — видеохостинг МУИВ
+After=network.target
+
+[Service]
+User=muivision
+WorkingDirectory=/opt/muivision
+ExecStart=/opt/muivision/.venv/bin/python manage.py serve --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

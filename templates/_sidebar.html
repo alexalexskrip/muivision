@@ -1,0 +1,56 @@
+{% load static %}
+{% with path=request.path %}
+<aside class="sidebar" id="sidebar" aria-label="Разделы">
+  <details class="sidebar__univ">
+    <summary>
+      <img class="sidebar__logo" src="{% static 'img/logo-muiv-white.svg' %}" alt="Московский университет им.&nbsp;С.Ю.&nbsp;Витте" width="101" height="44">
+      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-down"/></svg>
+    </summary>
+    <ul class="sidebar__institutes">
+      {% for inst in sidebar_institutes %}
+      <li><a href="{% url 'institute' inst.pk %}">{{ inst.name }}</a></li>
+      {% endfor %}
+    </ul>
+  </details>
+
+  <nav class="sidebar__card">
+    <ul class="nav">
+      <li><a href="{% url 'home' %}" class="nav__link{% if path == '/' %} is-active{% endif %}"{% if path == '/' %} aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Главная</a></li>
+      <li><a href="{% url 'subscriptions' %}" class="nav__link{% if path == '/subscriptions/' %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-subs"/></svg>Мои подписки</a></li>
+      <li><a href="{% url 'history' %}" class="nav__link{% if path == '/history/' %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>История</a></li>
+      <li><a href="{% url 'playlists' %}" class="nav__link{% if path == '/playlists/' %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-playlist"/></svg>Плейлисты</a></li>
+      <li><a href="{% url 'sign_dictionary' %}" class="nav__link{% if path == '/signs/' %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-sign"/></svg>Словарь жестов</a></li>
+      {% if user.is_authenticated and user.is_teacher %}
+      <li><a href="{% url 'studio' %}" class="nav__link{% if '/studio/' in path and '/studio/courses/' not in path and '/studio/analytics/' not in path %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Мои видео</a></li>
+      <li><a href="{% url 'studio_courses' %}" class="nav__link{% if '/studio/courses/' in path %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>Мои курсы</a></li>
+      <li><a href="{% url 'studio_analytics' %}" class="nav__link{% if '/studio/analytics/' in path %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>Статистика</a></li>
+      {% endif %}
+      {% if user.is_authenticated and user.is_moderator %}
+      <li><a href="{% url 'moderation' %}" class="nav__link{% if '/moderation/' in path %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Модерация
+        {% if moderation_counts.total %}<span class="count" aria-label="{{ moderation_counts.total }} ждут проверки">{{ moderation_counts.total }}</span>{% endif %}</a></li>
+      {% endif %}
+      {% if user.is_authenticated and user.role == 'admin' %}
+      <li><a href="{% url 'analytics' %}" class="nav__link{% if path == '/analytics/' %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>Аналитика</a></li>
+      {% endif %}
+    </ul>
+
+    <h2 class="nav__title">Категории</h2>
+    <ul class="nav">
+      {% for cat in sidebar_categories %}
+      <li><a href="{% url 'category' cat.slug %}" class="nav__link{% if active_category == cat.slug %} is-active{% endif %}">
+        <svg class="icon" aria-hidden="true"><use href="#i-{{ cat.icon|default:'folder' }}"/></svg>{{ cat.name }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+</aside>
+{% endwith %}

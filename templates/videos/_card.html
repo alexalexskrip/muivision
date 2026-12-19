@@ -1,0 +1,18 @@
+{# Карточка видео. Параметры: video, size ('lg' — крупная, по умолчанию обычная) #}
+<article class="vcard{% if size == 'lg' %} vcard--lg{% endif %}">
+  <a class="vcard__thumb" href="{{ video.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    {% if video.thumbnail %}<img src="{{ video.thumbnail.url }}" alt="" loading="lazy">{% endif %}
+    {% if video.duration_seconds %}<span class="badge badge--time">{{ video.duration_display }}</span>{% endif %}
+    {% if video.has_sign_translation %}
+      <span class="badge badge--sign" title="Есть сурдоперевод"><svg class="icon icon--sm"><use href="#i-sign"/></svg>РЖЯ</span>
+    {% endif %}
+  </a>
+  <div class="vcard__body">
+    <h3 class="vcard__title"><a href="{{ video.get_absolute_url }}">{{ video.title }}</a></h3>
+    <p class="vcard__meta">
+      {% if video.uploaded_by.role == 'teacher' %}Лектор: {% endif %}{{ video.uploaded_by.last_name }} {{ video.uploaded_by.first_name|slice:":1" }}.
+      {% if video.lesson %} · <a href="{% url 'course_detail' video.lesson.course_id %}">{{ video.lesson.course.title }}</a>{% endif %}
+    </p>
+    <p class="vcard__meta">{{ video.views_count|views_ru }} · {{ video.published_at|ago }}</p>
+  </div>
+</article>

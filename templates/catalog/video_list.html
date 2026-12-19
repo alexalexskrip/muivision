@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="list-head">
+  <h1>{{ heading }}</h1>
+  {% if page_obj.paginator.count %}
+  <form class="sort" method="get">
+    {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+    <label for="sort">Сортировка</label>
+    <select id="sort" name="sort" onchange="this.form.submit()">
+      {% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn--sm" type="submit">Применить</button></noscript>
+  </form>
+  {% endif %}
+</div>
+
+{% if courses %}
+<section class="block" aria-labelledby="h-courses">
+  <h2 class="section-title" id="h-courses">Курсы</h2>
+  <ul class="chips">
+    {% for course in courses %}
+    <li><a class="chip" href="{% url 'course_detail' course.pk %}">{{ course.title }}<small>{{ course.teacher.last_name }}</small></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if page_obj.paginator.count %}
+  <p class="muted">{{ page_obj.paginator.count }} {{ page_obj.paginator.count|plural:"видео,видео,видео" }}</p>
+  <div class="grid">
+    {% for video in videos %}{% include "videos/_card.html" %}{% endfor %}
+  </div>
+  {% include "_pagination.html" %}
+{% elif query %}
+  <p class="card empty">По запросу «{{ query }}» ничего не найдено. Попробуйте другие слова.</p>
+{% elif heading == 'Поиск' %}
+  <p class="card empty">Введите запрос в строку поиска вверху страницы.</p>
+{% else %}
+  <p class="card empty">В этом разделе пока нет видео.</p>
+{% endif %}
+{% endblock %}

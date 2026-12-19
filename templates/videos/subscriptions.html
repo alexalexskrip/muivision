@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Мои подписки{% endblock %}
+{% block content %}
+<h1>Мои подписки</h1>
+{% if subscriptions %}
+  <ul class="chips">
+    {% for sub in subscriptions %}
+    <li><a class="chip" href="{% url 'course_detail' sub.course.pk %}">{{ sub.course.title }}<small>{{ sub.course.teacher.last_name }}</small></a></li>
+    {% endfor %}
+  </ul>
+  <h2 class="section-title">Новые видео из ваших курсов</h2>
+  <div class="grid">
+    {% for video in videos %}{% include "videos/_card.html" %}{% empty %}<p class="muted">В ваших курсах пока нет видео.</p>{% endfor %}
+  </div>
+{% else %}
+  <p class="card empty">Вы пока не подписаны ни на один курс. Откройте курс и нажмите «Подписаться».</p>
+{% endif %}
+{% endblock %}

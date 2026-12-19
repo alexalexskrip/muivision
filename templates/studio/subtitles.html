@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static l10n %}
+{% block title %}Субтитры: {{ video.title }}{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Субтитры и расшифровка</h1>
+  {% include "studio/_back_link.html" %}
+</div>
+<p class="muted">{{ video.title }} · {{ video.duration_display }}</p>
+
+<nav class="tabs" aria-label="Язык субтитров">
+  {% for code, label in languages %}
+  <a href="?lang={{ code }}" class="tabs__item{% if code == lang %} is-active{% endif %}"{% if code == lang %} aria-current="page"{% endif %}>
+    {{ label }}{% if code in existing %} ✓{% endif %}</a>
+  {% endfor %}
+</nav>
+
+<div class="subs-layout">
+  <section class="subs-main">
+    {% include "videos/_player.html" %}
+
+    <div class="card subs-status">
+      {% if sub %}
+        <p><strong>{{ sub.get_source_display }}</strong>
+          {% if sub.model_version %} · {{ sub.model_version }}{% endif %}
+          {% if sub.confidence is not None %} · средняя уверенность {{ sub.confidence|floatformat:2 }}{% endif %}
+          · изменено {{ sub.updated_at|date:"d.m.Y H:i" }}</p>
+        {% if low_count %}<p class="notice notice--warn">Реплик с низкой уверенностью распознавания: <strong>{{ low_count }}</strong>. Они подсвечены — проверьте их в первую очередь.</p>{% endif %}
+      {% elif asr_busy %}
+        <p>Идёт распознавание речи… Субтитры появятся автоматически.</p>
+      {% else %}
+        <p>Субтитров на этом языке пока нет. Распознайте речь, загрузите файл или наберите текст ниже.</p>
+      {% endif %}
+      {% if asr_job and asr_job.status == 'failed' %}
+        <p class="field__error">Распознавание не удалось: {{ asr_job.error|truncatechars:160|linebreaksbr }}</p>
+      {% endif %}
+
+      <div class="subs-actions">
+        <form method="post" action="{% url 'studio_asr' video.uid %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn--light btn--sm" type="submit" {% if asr_busy %}disabled{% endif %}>
+            {% if asr_busy %}Распознавание идёт…{% else %}Распознать речь заново{% endif %}</button>
+        </form>
+        {% if sub %}
+        <span class="subs-downloads">Скачать:
+          <a href="{% url 'studio_subtitles_download' video.uid lang 'vtt' %}">WebVTT</a> ·
+          <a href="{% url 'studio_subtitles_download' video.uid lang 'srt' %}">SRT</a> ·
+          <a href="{% url 'studio_subtitles_download' video.uid lang 'txt' %}">текст</a></span>
+        {% endif %}
+      </div>
+      {% if sub and sub.is_human_checked %}<p class="field__help">Субтитры проверены человеком: повторное распознавание их не перезапишет.</p>{% endif %}
+    </div>
+
+    <details class="card subs-upload">
+      <summary>Загрузить готовый файл субтитров</summary>
+      <form method="post" enctype="multipart/form-data" action="{% url 'studio_subtitles_upload' video.uid %}">
+        {% csrf_token %}
+        <div class="field"><label for="{{ upload_form.language.id_for_label }}">{{ upload_form.language.label }}</label>{{ upload_form.language }}</div>
+        <div class="field"><label for="{{ upload_form.file.id_for_label }}">{{ upload_form.file.label }}</label>{{ upload_form.file }}
+          <p class="field__help">{{ upload_form.file.help_text }}. Заменит текущие субтитры на выбранном языке.</p></div>
+        <button class="btn btn--sm" type="submit">Загрузить</button>
+      </form>
+    </details>
+  </section>
+
+  <section class="card subs-editor" aria-labelledby="editor-title">
+    <div class="subs-editor__head">
+      <h2 class="section-title" id="editor-title">Реплики</h2>
+      <button type="button" class="linkbtn" data-raw-toggle hidden>Редактировать как текст WebVTT</button>
+    </div>
+    <form method="post" data-subs-form data-low="{{ low_threshold|unlocalize }}" data-had-error="{{ error|yesno:'1,0' }}">
+      {% csrf_token %}
+      <input type="hidden" name="language" value="{{ lang }}">
+      {% if error %}<p class="field__error" role="alert">{{ error }}</p>{% endif %}
+
+      <div data-cues hidden></div>
+      <p class="muted" data-cues-empty hidden>Реплик нет. Добавьте первую.</p>
+
+      <div data-raw>
+        <label for="vtt-text" class="field__help">Формат WebVTT: таймкод «00:00:01.000 --> 00:00:03.500», под ним текст, реплики разделяются пустой строкой.</label>
+        <textarea id="vtt-text" name="vtt" class="field__input subs-raw" rows="22" spellcheck="true">{{ vtt_text }}</textarea>
+      </div>
+
+      <div class="subs-editor__foot">
+        <button type="button" class="btn btn--light btn--sm" data-add-cue hidden>+ Реплика на текущем моменте</button>
+        <span class="player__spacer"></span>
+        <button type="submit" class="btn">Сохранить</button>
+      </div>
+    </form>
+    {% if sub %}
+    <form method="post" class="subs-delete" onsubmit="return confirm('Удалить субтитры на этом языке?');">
+      {% csrf_token %}<input type="hidden" name="language" value="{{ lang }}"><input type="hidden" name="action" value="delete">
+      <button type="submit" class="linkbtn linkbtn--danger">Удалить субтитры</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% if sub %}{{ sub.segments|json_script:"cues-data" }}{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/hls.js/hls.min.js' %}" defer></script>
+<script src="{% static 'js/player.js' %}" defer></script>
+<script src="{% static 'js/subtitles.js' %}" defer></script>
+{% endblock %}

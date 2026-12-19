@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Курс: {{ course.title }}{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>{{ course.title }}</h1>
+  <a class="btn btn--light" href="{% url 'studio_courses' %}">Мои курсы</a>
+</div>
+<p class="muted">{{ course.institute }} · {{ subscriber_count }} подписчик{{ subscriber_count|plural:",а,ов" }} ·
+  <a href="{% url 'course_detail' course.pk %}">страница курса для студентов</a></p>
+
+<div class="course-edit">
+  <section class="card" id="lessons" aria-labelledby="lessons-title">
+    <h2 class="section-title" id="lessons-title">Уроки</h2>
+    {% if lessons %}
+    <ol class="lessons">
+      {% for lesson in lessons %}
+      <li class="lessons__item" id="lesson-{{ lesson.pk }}">
+        <div class="lessons__head">
+          <span class="lessons__num" aria-hidden="true">{{ lesson.order_num }}</span>
+          <span class="lessons__title"><strong>{{ lesson.title }}</strong>
+            {% if lesson.description %}<br><small class="muted">{{ lesson.description|truncatechars:140 }}</small>{% endif %}</span>
+          <span class="lessons__tools">
+            <form method="post" action="{% url 'studio_lesson_move' lesson.pk %}">{% csrf_token %}
+              <button class="iconbtn" name="dir" value="up" type="submit" aria-label="Урок {{ lesson.order_num }} выше"{% if forloop.first %} disabled{% endif %}>↑</button>
+              <button class="iconbtn" name="dir" value="down" type="submit" aria-label="Урок {{ lesson.order_num }} ниже"{% if forloop.last %} disabled{% endif %}>↓</button>
+            </form>
+            <a href="{% url 'studio_lesson_edit' lesson.pk %}">Изменить</a>
+            <form method="post" action="{% url 'studio_lesson_delete' lesson.pk %}"
+                  onsubmit="return confirm('Удалить урок «{{ lesson.title|escapejs }}»?{% if lesson.videos.all %} Видео урока останутся, но без привязки к курсу.{% endif %}');">{% csrf_token %}
+              <button class="linkbtn linkbtn--danger" type="submit">Удалить</button></form>
+          </span>
+        </div>
+        {% if lesson.videos.all %}
+        <ul class="lessons__videos">
+          {% for v in lesson.videos.all %}
+          <li><a href="{% url 'studio_edit' v.uid %}">{{ v.title }}</a>
+            <span class="status status--mod-{{ v.moderation_status }}">{{ v.get_moderation_status_display }}</span>
+            {% if not v.is_published %}<span class="status">черновик</span>{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="lessons__empty muted">Видео нет — <a href="{% url 'video_upload' %}?lesson={{ lesson.pk }}">загрузить</a></p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted">Уроков пока нет.</p>
+    {% endif %}
+
+    <form method="post" action="{% url 'studio_lesson_add' course.pk %}" class="lesson-add">
+      {% csrf_token %}
+      <h3 class="lesson-add__title">Новый урок</h3>
+      {% with field=lesson_form.title %}{% include "studio/_form_field.html" %}{% endwith %}
+      {% with field=lesson_form.description %}{% include "studio/_form_field.html" %}{% endwith %}
+      <button type="submit" class="btn btn--sm">Добавить урок</button>
+    </form>
+  </section>
+
+  <aside>
+    <form method="post" class="card studio-form">
+      {% csrf_token %}
+      <h2 class="section-title">О курсе</h2>
+      {% for field in form %}{% include "studio/_form_field.html" %}{% endfor %}
+      <div class="studio-form__actions"><button type="submit" class="btn">Сохранить</button></div>
+    </form>
+    <form method="post" action="{% url 'studio_course_delete' course.pk %}" class="danger-zone"
+          onsubmit="return confirm('Удалить курс «{{ course.title|escapejs }}» со всеми уроками?');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn--danger">Удалить курс</button>
+      <p class="field__help">Курс с видео удалить нельзя — переведите его в архив.</p>
+    </form>
+  </aside>
+</div>
+{% endblock %}

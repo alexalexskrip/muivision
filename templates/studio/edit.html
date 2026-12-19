@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Изменить: {{ video.title }}{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Изменить видео</h1>
+  <a class="btn btn--light" href="{% url 'studio' %}">Мои видео</a>
+</div>
+
+{% if video.moderation_status == 'needs_fix' or video.moderation_status == 'rejected' %}
+<section class="card review-notice review-notice--{{ video.moderation_status }}" aria-labelledby="review-notice-title">
+  <h2 id="review-notice-title" class="section-title">{% if video.moderation_status == 'needs_fix' %}Модератор просит исправить{% else %}Видео отклонено модератором{% endif %}</h2>
+  {% with last=reviews.0 %}{% if last %}
+  <blockquote class="review-notice__comment">{{ last.comment|linebreaksbr }}</blockquote>
+  <p class="muted">{{ last.moderator.get_full_name|default:last.moderator }}, {{ last.created_at|date:"j E, H:i" }}</p>
+  {% endif %}{% endwith %}
+  <p class="field__help">Исправьте описание, <a href="{% url 'studio_subtitles' video.uid %}">субтитры</a> или
+    <a href="{% url 'studio_sign' video.uid %}">глоссы</a> и отправьте видео на повторную проверку.</p>
+  <form method="post" action="{% url 'studio_resubmit' video.uid %}" class="review-notice__form">{% csrf_token %}
+    <label for="resubmit-note" class="visually-hidden">Что исправлено</label>
+    <input id="resubmit-note" class="field__input" name="note" maxlength="500" placeholder="Что исправлено (необязательно)">
+    <button class="btn" type="submit">Отправить на проверку</button>
+  </form>
+</section>
+{% endif %}
+
+<div class="studio-edit">
+  <form method="post" enctype="multipart/form-data" class="card studio-form">
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+    {% include "studio/_meta_fields.html" %}
+    <div class="field">
+      <label for="{{ form.signer_file.id_for_label }}">{{ form.signer_file.label }}</label>
+      {% if video.signer_file %}<p class="field__help">Загружено: {{ video.signer_file.name }}</p>{% endif %}
+      {{ form.signer_file }}
+      <p class="field__help">{{ form.signer_file.help_text }}</p>
+      {% for e in form.signer_file.errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="studio-form__actions">
+      <button type="submit" class="btn">Сохранить</button>
+      <a href="{% url 'studio' %}" class="btn btn--light">Отмена</a>
+    </div>
+  </form>
+
+  <aside class="card studio-side">
+    {% if video.thumbnail %}<img class="studio-side__thumb" src="{{ video.thumbnail.url }}" alt="Превью видео">{% endif %}
+    <dl class="facts">
+      <dt>Статус</dt><dd><span class="status status--{{ state.status }}">{{ state.status_display }}</span>{% if state.status == 'processing' %} {{ state.percent }} %{% endif %}</dd>
+      <dt>Модерация</dt><dd><span class="status status--mod-{{ video.moderation_status }}">{{ video.get_moderation_status_display }}</span></dd>
+      <dt>Длительность</dt><dd>{{ video.duration_display|default:"—" }}</dd>
+      <dt>Адаптивный поток</dt><dd>{% if video.hls_path %}готов (HLS){% else %}нет{% endif %}</dd>
+      <dt>Загружено</dt><dd>{{ video.created_at|date:"d.m.Y H:i" }}</dd>
+    </dl>
+    {% if state.error %}<p class="field__error">{{ state.error }}</p>{% endif %}
+    <p><a href="{{ video.get_absolute_url }}">Открыть страницу видео</a></p>
+    {% if video.status == 'ready' %}
+    <p><a class="btn btn--light btn--sm" href="{% url 'studio_subtitles' video.uid %}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-cc"/></svg> Субтитры и расшифровка</a></p>
+    <p><a class="btn btn--light btn--sm" href="{% url 'studio_sign' video.uid %}"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-sign"/></svg> Сурдоперевод (глоссы)</a></p>
+    {% endif %}
+
+    {% if reviews %}
+    <h2 class="section-title">Решения модератора</h2>
+    <ul class="joblog">
+      {% for r in reviews %}
+      <li><span class="status status--mod-{{ r.decision }}">{{ r.get_decision_display }}</span>{% if r.sign_approved %} · сурдоперевод утверждён{% endif %}
+        {% if r.comment %}<br>{{ r.comment|truncatechars:160 }}{% endif %}
+        <small class="muted">{{ r.created_at|date:"d.m H:i" }}</small></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if jobs %}
+    <h2 class="section-title">Журнал обработки</h2>
+    <ul class="joblog">
+      {% for job in jobs %}
+      <li>{{ job.get_kind_display }} — {{ job.get_status_display }}{% if job.status == 'running' %} {{ job.metrics.percent|default:0 }} %{% endif %}{% if job.metrics.seconds %}, {{ job.metrics.seconds }} с{% endif %}
+        {% if job.kind == 'asr' and job.status == 'done' %}{% if job.metrics.skipped %}<br><small class="muted">не применено: {{ job.metrics.skipped }}</small>{% elif job.metrics.segments is not None %}<br><small class="muted">{{ job.metrics.segments }} реплик{% if job.metrics.confidence %}, уверенность {{ job.metrics.confidence|floatformat:2 }}{% endif %}{% if job.metrics.realtime_factor %}, ×{{ job.metrics.realtime_factor|floatformat:1 }} к реальному времени{% endif %}</small>{% endif %}{% endif %}
+        {% if job.kind == 'gloss' and job.status == 'done' %}{% if job.metrics.skipped %}<br><small class="muted">пропущено: {{ job.metrics.skipped }}</small>{% elif job.metrics.glosses is not None %}<br><small class="muted">{{ job.metrics.glosses }} жестов, покрытие словарём {% widthratio job.metrics.coverage 1 100 %} %</small>{% endif %}{% endif %}
+        <small class="muted">{{ job.created_at|date:"d.m H:i" }}</small></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <form method="post" action="{% url 'studio_delete' video.uid %}" class="danger-zone"
+          onsubmit="return confirm('Удалить видео «{{ video.title|escapejs }}» без возможности восстановления?');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn--danger">Удалить видео</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

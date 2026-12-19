@@ -1,0 +1,21 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Регистрация{% endblock %}
+{% block strip %}Регистрация{% endblock %}
+{% block strip_title %}Регистрация{% endblock %}
+{% block form %}
+<form method="post" class="auth__form" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="field__error" role="alert">{{ error }}</p>{% endfor %}
+  {% include "accounts/_field.html" with field=form.full_name %}
+  {% include "accounts/_field.html" with field=form.email %}
+  {% include "accounts/_field.html" with field=form.student_id %}
+  {% include "accounts/_field.html" with field=form.password1 %}
+  {% include "accounts/_field.html" with field=form.password2 %}
+  {% include "accounts/_field.html" with field=form.agree %}
+  <div class="auth__actions">
+    <button type="submit" class="btn">Зарегистрироваться</button>
+    <a href="{% url 'home' %}" class="btn btn--light">Отмена</a>
+  </div>
+  <p class="auth__alt">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+</form>
+{% endblock %}

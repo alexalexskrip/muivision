@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Статистика: {{ video.title }}{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Статистика видео</h1>
+  <a class="btn btn--light" href="{% url 'studio_analytics' %}?days={{ period.days }}">Все видео</a>
+</div>
+<p class="muted"><a href="{{ video.get_absolute_url }}">{{ video.title }}</a>{% if video.duration_seconds %} · {{ video.duration_display }}{% endif %}
+  {% if video.lesson %} · {{ video.lesson.course.title }}, урок {{ video.lesson.order_num }}{% endif %}</p>
+{% include "analytics/_toolbar.html" %}
+
+{% include "analytics/_views_block.html" with export_scope="" %}
+
+<section class="card an-card" aria-labelledby="ret-title">
+  <h2 class="section-title" id="ret-title">Удержание зрителей</h2>
+  {% if curve %}
+  <div class="chart-wrap" data-chart>{{ retention_chart }}</div>
+  <p class="chart-caption">Доля просмотров, дошедших до каждой точки видео (по дальней точке просмотра).</p>
+  {% if drops %}
+  <h3 class="an-subtitle">Где теряют внимание</h3>
+  <ul class="an-drops">
+    {% for d in drops %}
+    <li><a href="{{ video.get_absolute_url }}" data-t="{{ d.from }}">{{ d.from|timecode }}–{{ d.to|timecode }}</a> — уходит {{ d.drop }} % зрителей</li>
+    {% endfor %}
+  </ul>
+  <p class="field__help">Пересмотрите эти фрагменты: возможно, там сложный материал, ошибка в субтитрах или длинная пауза.</p>
+  {% endif %}
+  <details class="an-table">
+    <summary>Таблица данных</summary>
+    <div class="table-wrap"><table class="table table--compact">
+      <thead><tr><th scope="col">Точка видео</th><th scope="col">Время</th><th scope="col">Досмотрели</th></tr></thead>
+      <tbody>{% for p in curve %}<tr><td>{{ p.pct }} %</td><td>{{ p.second|timecode }}</td><td>{{ p.share }} %</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% else %}<p class="muted">Пока нет просмотров с данными о позиции.</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/analytics.js' %}" defer></script>{% endblock %}

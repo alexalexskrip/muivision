@@ -1,0 +1,11 @@
+{% if page_obj.has_other_pages %}
+<nav class="pagination" aria-label="Страницы">
+  {% if page_obj.has_previous %}
+    <a class="btn btn--light btn--sm" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}{% if sort %}sort={{ sort }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">← Назад</a>
+  {% endif %}
+  <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+    <a class="btn btn--light btn--sm" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}{% if sort %}sort={{ sort }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Далее →</a>
+  {% endif %}
+</nav>
+{% endif %}

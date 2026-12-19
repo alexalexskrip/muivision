@@ -1,0 +1,14 @@
+<div class="field">
+  {% if field.field.widget.input_type == 'checkbox' and not field.field.widget.allow_multiple_selected %}
+  <label class="field__check">{{ field }} <span>{{ field.label }}</span></label>
+  {% elif field.field.widget.allow_multiple_selected and field.field.widget.input_type == 'checkbox' %}
+  <fieldset class="checks"><legend>{{ field.label }}</legend>
+    {% for c in field %}<label class="field__check">{{ c.tag }} <span>{{ c.choice_label }}</span></label>{% endfor %}
+  </fieldset>
+  {% else %}
+  <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>
+  {{ field }}
+  {% endif %}
+  {% if field.help_text %}<p class="field__help">{{ field.help_text }}</p>{% endif %}
+  {% for e in field.errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+</div>

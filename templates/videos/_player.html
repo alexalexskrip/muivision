@@ -1,0 +1,156 @@
+{# Плеер. Параметры: video, subtitles, resume_at, bookmarks #}
+<div class="player" data-player tabindex="-1"
+     data-hls="{% if video.hls_path %}{{ MEDIA_URL }}{{ video.hls_path }}{% endif %}"
+     data-mp4="{{ video.file.url }}"
+     data-duration="{{ video.duration_seconds|default:0 }}"
+     data-resume="{{ resume_at|default:0 }}"
+     data-progress-url="{% url 'video_progress' video.uid %}"
+     data-bookmark-url="{% url 'bookmark_add' video.uid %}"
+     data-bookmark-delete-url="{% url 'bookmark_delete' 0 %}"
+     data-auth="{{ user.is_authenticated|yesno:'1,0' }}"
+     {% if view_token %}data-stats-url="{% url 'analytics_heartbeat' %}" data-view-token="{{ view_token }}"{% endif %}
+     data-captions="{% if user.is_authenticated %}{{ user.subtitles_by_default|yesno:'1,0' }}{% else %}0{% endif %}">
+  <video class="player__video" playsinline preload="metadata"{% if video.thumbnail %} poster="{{ video.thumbnail.url }}"{% endif %}>
+    {% for sub in subtitles %}
+    <track kind="subtitles" srclang="{{ sub.language }}" label="{% if sub.language == 'ru' %}Русский{% else %}{{ sub.language|upper }}{% endif %}{% if sub.source == 'asr' %} (автоматически){% endif %}"
+           src="{% url 'video_subtitles' video.uid sub.language %}">
+    {% endfor %}
+    Ваш браузер не поддерживает воспроизведение видео.
+  </video>
+
+  <div class="player__captions" data-captions-box aria-hidden="true"></div>
+
+  {% if sign_track or signer_url %}
+  {# Окно сурдоперевода: перемещается, меняет размер, скорость жестов, синхронно с видео #}
+  <section class="sign-window" data-sign-window hidden aria-label="Сурдоперевод на русский жестовый язык"
+           data-url="{% if sign_track %}{% url 'video_sign_track' video.uid %}{% endif %}"
+           data-signer="{{ signer_url }}"
+           data-default="{% if user.is_authenticated %}{{ user.sign_by_default|yesno:'1,0' }}{% else %}1{% endif %}">
+    <div class="sign-window__bar" data-sign-drag title="Перетащите, чтобы переместить окно">
+      <span class="sign-window__title">{% if signer_url %}Переводчик{% else %}РЖЯ{% endif %}{% if sign_track.status == 'review' and not signer_url %} · на проверке{% endif %}</span>
+      <div class="sign-window__tools">
+        <button type="button" class="sign-window__btn" data-sign-act="slower" aria-label="Жесты медленнее" title="Медленнее">−</button>
+        <span class="sign-window__tempo" data-sign-tempo aria-live="polite">×1</span>
+        <button type="button" class="sign-window__btn" data-sign-act="faster" aria-label="Жесты быстрее" title="Быстрее">+</button>
+        <button type="button" class="sign-window__btn" data-sign-act="corner" aria-label="Переместить окно в другой угол" title="В другой угол">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+        <button type="button" class="sign-window__btn" data-sign-act="close" aria-label="Скрыть сурдоперевод" title="Скрыть (S)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="sign-window__stage" data-sign-stage></div>
+    <p class="sign-window__gloss" data-sign-gloss aria-hidden="true"></p>
+    <div class="sign-window__resize" data-sign-resize role="slider" tabindex="0" aria-label="Размер окна сурдоперевода"
+         aria-valuemin="15" aria-valuemax="50" aria-valuenow="24" title="Потяните, чтобы изменить размер"></div>
+  </section>
+  {% endif %}
+
+  <button type="button" class="player__bigplay" data-act="play" aria-label="Воспроизвести">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+  </button>
+
+  <div class="player__resume" data-resume-box hidden role="dialog" aria-label="Продолжить просмотр">
+    <p>Вы остановились на <strong data-resume-time></strong></p>
+    <button type="button" class="btn btn--sm" data-act="resume">Продолжить</button>
+    <button type="button" class="btn btn--light btn--sm" data-act="restart">Сначала</button>
+  </div>
+
+  <div class="player__toast" data-toast aria-hidden="true"></div>
+
+  <div class="player__controls" data-controls>
+    <div class="seek" data-seek role="slider" tabindex="0" aria-label="Перемотка"
+         aria-valuemin="0" aria-valuemax="{{ video.duration_seconds|default:0 }}" aria-valuenow="0" aria-valuetext="0:00">
+      <div class="seek__track">
+        <div class="seek__buffered" data-buffered></div>
+        <div class="seek__played" data-played></div>
+        <div class="seek__marks" data-marks></div>
+      </div>
+      <div class="seek__thumb" data-thumb></div>
+      <div class="seek__tip" data-tip hidden></div>
+    </div>
+
+    <div class="player__row">
+      <button type="button" class="pbtn" data-act="play" aria-label="Воспроизвести (K)" title="Воспроизвести (K)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" data-icon-play><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true" data-icon-pause hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="pbtn" data-act="back" aria-label="Назад на 10 секунд (J)" title="Назад 10 с (J)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" fill="currentColor"/><text x="12" y="16.5" font-size="6.5" text-anchor="middle" fill="currentColor" font-family="Arial" font-weight="700">10</text></svg>
+      </button>
+      <button type="button" class="pbtn" data-act="fwd" aria-label="Вперёд на 10 секунд (L)" title="Вперёд 10 с (L)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z" fill="currentColor"/><text x="12" y="16.5" font-size="6.5" text-anchor="middle" fill="currentColor" font-family="Arial" font-weight="700">10</text></svg>
+      </button>
+      <div class="player__volume">
+        <button type="button" class="pbtn" data-act="mute" aria-label="Выключить звук (M)" title="Звук (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" data-icon-vol><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" data-icon-muted hidden><path d="M4 9v6h4l5 4V5L8 9zm12 .4 1.4-1.4L19.5 10l2-2 1.4 1.4-2 2 2 2-1.4 1.4-2-2-2.1 2-1.4-1.4 2-2z" fill="currentColor"/></svg>
+        </button>
+        <label class="visually-hidden" for="vol-{{ video.uid }}">Громкость</label>
+        <input id="vol-{{ video.uid }}" class="player__range" type="range" min="0" max="1" step="0.05" value="1" data-volume>
+      </div>
+      <span class="player__time"><span data-current>0:00</span> / <span data-total>{{ video.duration_display|default:"0:00" }}</span></span>
+
+      <span class="player__spacer"></span>
+
+      {% if user.is_authenticated and bookmarks is not None %}
+      <button type="button" class="pbtn" data-act="bookmark" aria-label="Добавить закладку (B)" title="Закладка (B)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      </button>
+      {% endif %}
+      {% if subtitles %}
+      <button type="button" class="pbtn" data-act="captions" aria-pressed="false" aria-label="Субтитры (C)" title="Субтитры (C)">
+        <svg class="icon"><use href="#i-cc"/></svg>
+      </button>
+      {% endif %}
+      {% if sign_track or signer_url %}
+      <button type="button" class="pbtn" data-act="sign" aria-pressed="false" aria-label="Сурдоперевод (S)" title="Сурдоперевод (S)">
+        <svg class="icon"><use href="#i-sign"/></svg>
+      </button>
+      {% endif %}
+      <div class="player__menu-wrap">
+        <button type="button" class="pbtn" data-act="settings" aria-haspopup="true" aria-expanded="false" aria-label="Настройки: скорость и качество" title="Настройки">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4L10.6 6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" fill="currentColor" transform="translate(-1 0)"/></svg>
+        </button>
+        <div class="player__menu" data-menu hidden role="menu">
+          <p class="player__menu-title" id="speed-{{ video.uid }}">Скорость</p>
+          <div class="player__menu-group" role="group" aria-labelledby="speed-{{ video.uid }}" data-speeds></div>
+          <p class="player__menu-title" id="quality-{{ video.uid }}" data-quality-title hidden>Качество</p>
+          <div class="player__menu-group" role="group" aria-labelledby="quality-{{ video.uid }}" data-qualities></div>
+        </div>
+      </div>
+      <button type="button" class="pbtn" data-act="pip" aria-label="Картинка в картинке" title="Картинка в картинке" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11h7v6h-7z" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="pbtn" data-act="fullscreen" aria-label="Во весь экран (F)" title="Во весь экран (F)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button type="button" class="pbtn" data-act="help" aria-label="Горячие клавиши (?)" title="Горячие клавиши (?)">
+        <span aria-hidden="true" class="pbtn__q">?</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="visually-hidden" aria-live="polite" data-announce></div>
+</div>
+
+<dialog class="hotkeys" data-hotkeys aria-labelledby="hotkeys-title">
+  <h2 id="hotkeys-title">Управление с клавиатуры</h2>
+  <dl>
+    <dt>Пробел, K</dt><dd>Пауза / воспроизведение</dd>
+    <dt>← / →</dt><dd>Назад / вперёд на 5 секунд</dd>
+    <dt>J / L</dt><dd>Назад / вперёд на 10 секунд</dd>
+    <dt>↑ / ↓</dt><dd>Громкость</dd>
+    <dt>M</dt><dd>Выключить / включить звук</dd>
+    <dt>C</dt><dd>Субтитры</dd>
+    <dt>S</dt><dd>Сурдоперевод (окно аватара)</dd>
+    <dt>[ / ]</dt><dd>Жесты медленнее / быстрее</dd>
+    <dt>F</dt><dd>Во весь экран</dd>
+    <dt>&lt; / &gt;</dt><dd>Медленнее / быстрее</dd>
+    <dt>0–9</dt><dd>Перейти к 0 %, 10 % … 90 % видео</dd>
+    <dt>B</dt><dd>Закладка на текущем моменте</dd>
+    <dt>Home / End</dt><dd>В начало / в конец</dd>
+  </dl>
+  <form method="dialog"><button class="btn">Закрыть</button></form>
+</dialog>

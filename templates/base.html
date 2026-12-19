@@ -1,0 +1,70 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru"{% if user.is_authenticated %} style="font-size: {{ user.font_scale }}%"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MUIVision{% endblock %} — видеохостинг МУИВ</title>
+  <link rel="icon" href="{% static 'img/muiv-mark.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}{% if user.is_authenticated and user.high_contrast %} high-contrast{% endif %}">
+  {% include "_icons.html" %}
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  {% block page %}
+  <header class="topbar">
+    <button class="topbar__burger" type="button" aria-controls="sidebar" aria-expanded="false" data-sidebar-toggle>
+      <svg class="icon"><use href="#i-menu"/></svg><span class="visually-hidden">Меню</span>
+    </button>
+    <a class="brand" href="{% url 'home' %}">MUIVision</a>
+    <a class="topbar__univ" href="{% url 'home' %}">
+      <img class="topbar__logo" src="{% static 'img/logo-muiv-white.svg' %}" alt="Московский университет им.&nbsp;С.Ю.&nbsp;Витте" width="92" height="40">
+    </a>
+    <form class="search" role="search" action="{% url 'search' %}" method="get">
+      <label for="q" class="visually-hidden">Поиск по видео</label>
+      <svg class="icon search__icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="q" type="search" name="q" placeholder="Поиск лекций, курсов, преподавателей" value="{{ query|default:'' }}">
+    </form>
+    <div class="topbar__user">
+      {% if user.is_authenticated %}
+        <a class="bell" href="{% url 'notifications' %}"
+           aria-label="Уведомления{% if unread_notifications %}: {{ unread_notifications }} непрочитанн{{ unread_notifications|plural:'ое,ых,ых' }}{% endif %}">
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          {% if unread_notifications %}<span class="bell__count" aria-hidden="true">{{ unread_notifications }}</span>{% endif %}
+        </a>
+        <details class="usermenu">
+          <summary class="avatar" aria-label="Меню пользователя">{{ user|initials }}</summary>
+          <div class="usermenu__panel">
+            <p class="usermenu__name">{{ user }}<br><small>{{ user.get_role_display }}</small></p>
+            <a href="{% url 'profile' %}">Профиль и доступность</a>
+            {% if user.is_staff %}<a href="{% url 'admin:index' %}">Администрирование</a>{% endif %}
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Выйти</button></form>
+          </div>
+        </details>
+        {% if user.is_teacher %}
+          <a class="btn btn--light btn--upload" href="{% url 'video_upload' %}">
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg> Загрузить
+          </a>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'login' %}" class="topbar__link">Войти</a>
+        <a href="{% url 'register' %}" class="btn btn--light btn--sm">Регистрация</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="shell">
+    {% include "_sidebar.html" %}
+    <div class="content">
+      {% block hero %}{% endblock %}
+      <main id="main" class="page">
+        {% include "_messages.html" %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% endblock %}
+  <script src="{% static 'js/ui.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

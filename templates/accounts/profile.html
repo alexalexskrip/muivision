@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<section class="card profile">
+  <h1>Профиль</h1>
+  <p class="profile__meta">{{ user.email }} · {{ user.get_role_display }}{% if user.student_id %} · № {{ user.student_id }}{% endif %}</p>
+  <form method="post" class="profile__form">
+    {% csrf_token %}
+    <fieldset>
+      <legend>Личные данные</legend>
+      {% for field in form.visible_fields %}{% if field.widget_type != 'checkbox' and field.name != 'font_scale' %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>{{ field }}
+        {% for e in field.errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+      {% endif %}{% endfor %}
+    </fieldset>
+    <fieldset>
+      <legend>Доступность</legend>
+      <div class="field">
+        <label for="{{ form.font_scale.id_for_label }}">Масштаб шрифта</label>{{ form.font_scale }}
+      </div>
+      {% for field in form.visible_fields %}{% if field.widget_type == 'checkbox' %}
+      <div class="field"><label class="field__check">{{ field }} <span>{{ field.label|capfirst }}</span></label></div>
+      {% endif %}{% endfor %}
+    </fieldset>
+    <button type="submit" class="btn">Сохранить</button>
+  </form>
+</section>
+{% endblock %}

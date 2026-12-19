@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static %}
+{% block body_class %}auth-page{% endblock %}
+{% block page %}
+<div class="auth-bg" style="--campus: url('{% static 'img/campus.svg' %}')" aria-hidden="true"></div>
+<main id="main" class="auth">
+  <p class="auth__strip">{% block strip %}{% endblock %} | Московский университет им.&nbsp;С.Ю.&nbsp;Витте</p>
+  <section class="auth__card glass" aria-labelledby="auth-title">
+    <div class="auth__brand">
+      <img class="auth__logo" src="{% static 'img/logo-muiv.svg' %}" alt="Московский университет им.&nbsp;С.Ю.&nbsp;Витте" width="115" height="50">
+      <span class="auth__divider" aria-hidden="true"></span>
+      <span class="auth__app">MUIVision</span>
+    </div>
+    <h1 id="auth-title" class="visually-hidden">{% block strip_title %}{% endblock %}</h1>
+    {% include "_messages.html" %}
+    {% block form %}{% endblock %}
+  </section>
+</main>
+{% endblock %}

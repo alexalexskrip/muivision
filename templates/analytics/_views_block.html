@@ -1,0 +1,34 @@
+{# Плитки просмотров и график по дням. Параметры: overview, daily, views_chart, export_scope #}
+<div class="kpis">
+  <div class="kpi"><span class="kpi__label">Просмотры</span><span class="kpi__value">{{ overview.views|intcomma }}</span>
+    {% if overview.views_change is not None %}<span class="kpi__delta{% if overview.views_change < 0 %} is-down{% endif %}">{% if overview.views_change >= 0 %}+{% endif %}{{ overview.views_change }} % к прошлому периоду</span>{% endif %}</div>
+  <div class="kpi"><span class="kpi__label">Зрители</span><span class="kpi__value">{{ overview.viewers|intcomma }}</span>
+    <span class="kpi__sub">вошедших; гостевых просмотров {{ overview.guest_views|intcomma }}</span></div>
+  <div class="kpi"><span class="kpi__label">Время просмотра</span><span class="kpi__value">{{ overview.hours|floatformat:"-1" }} ч</span>
+    <span class="kpi__sub">в среднем {{ overview.avg_minutes|floatformat:"-1" }} мин на просмотр</span></div>
+  <div class="kpi"><span class="kpi__label">Досмотр</span><span class="kpi__value">{{ overview.completion }} %</span>
+    <span class="kpi__sub">средняя дальняя точка просмотра</span></div>
+  <div class="kpi"><span class="kpi__label">Вовлечённость</span><span class="kpi__value">{{ overview.engaged }} %</span>
+    <span class="kpi__sub">просмотров длиннее 30 секунд</span></div>
+  <div class="kpi"><span class="kpi__label">С сурдопереводом</span><span class="kpi__value">{{ overview.sign_share }} %</span>
+    <span class="kpi__sub">просмотров; с субтитрами {{ overview.captions_share }} %</span></div>
+</div>
+
+<section class="card an-card" aria-labelledby="views-title">
+  <div class="an-card__head">
+    <h2 class="section-title" id="views-title">Просмотры по дням</h2>
+    <a class="linkbtn" href="{% url 'analytics_export' 'daily' %}?days={{ period.days }}{{ export_scope }}">CSV</a>
+  </div>
+  {% if overview.views %}
+  <div class="chart-wrap" data-chart>{{ views_chart }}</div>
+  <details class="an-table">
+    <summary>Таблица данных</summary>
+    <div class="table-wrap"><table class="table table--compact">
+      <thead><tr><th scope="col">Дата</th><th scope="col">Просмотры</th><th scope="col">Часы</th><th scope="col">С сурдопереводом</th></tr></thead>
+      <tbody>{% for r in daily %}<tr><td>{{ r.date|date:"d.m.Y" }}</td><td>{{ r.views }}</td><td>{{ r.hours }}</td><td>{{ r.sign }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% else %}
+  <p class="muted">За этот период просмотров нет.</p>
+  {% endif %}
+</section>

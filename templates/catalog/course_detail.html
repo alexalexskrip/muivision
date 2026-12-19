@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block content %}
+<section class="card course-head">
+  <div>
+    <p class="muted">{{ course.institute.name }}{% for c in course.categories.all %} · <a href="{% url 'category' c.slug %}">{{ c.name }}</a>{% endfor %}</p>
+    <h1>{{ course.title }}</h1>
+    <p>Преподаватель: {{ course.teacher }}</p>
+    {% if course.description %}<p>{{ course.description }}</p>{% endif %}
+    <p class="muted">{{ subscribers_count }} {{ subscribers_count|plural:"подписчик,подписчика,подписчиков" }}</p>
+  </div>
+  {% if user.is_authenticated %}
+  <form method="post" action="{% url 'course_subscribe' course.pk %}">
+    {% csrf_token %}
+    <button class="btn{% if subscribed %} btn--light{% endif %}" type="submit" aria-pressed="{{ subscribed|yesno:'true,false' }}">
+      {% if subscribed %}Вы подписаны{% else %}Подписаться{% endif %}
+    </button>
+  </form>
+  {% else %}
+  <a class="btn" href="{% url 'login' %}?next={{ request.path|urlencode }}">Войдите, чтобы подписаться</a>
+  {% endif %}
+</section>
+
+{% for lesson, videos in lessons %}
+<section class="block" aria-labelledby="lesson-{{ lesson.pk }}">
+  <h2 class="section-title" id="lesson-{{ lesson.pk }}">Урок {{ lesson.order_num }}. {{ lesson.title }}</h2>
+  {% if videos %}
+    <div class="grid">{% for video in videos %}{% include "videos/_card.html" %}{% endfor %}</div>
+  {% else %}
+    <p class="muted">Видео к уроку пока не опубликовано.</p>
+  {% endif %}
+</section>
+{% empty %}
+<p class="card empty">В курсе пока нет уроков.</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Статистика моих видео{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Статистика моих видео</h1>
+  <a class="btn btn--light" href="{% url 'studio' %}">Мои видео</a>
+</div>
+{% include "analytics/_toolbar.html" %}
+
+{% include "analytics/_views_block.html" with export_scope="&scope=own" %}
+
+<section class="card an-card" aria-labelledby="videos-title">
+  <div class="an-card__head">
+    <h2 class="section-title" id="videos-title">Видео</h2>
+    <a class="linkbtn" href="{% url 'analytics_export' 'videos' %}?days={{ period.days }}&scope=own">CSV</a>
+  </div>
+  <p class="field__help">Нажмите на видео, чтобы увидеть кривую удержания — где зрители перестают смотреть.</p>
+  {% include "analytics/_video_table.html" with rows=per_video %}
+</section>
+
+{% include "analytics/_quality.html" %}
+
+<div class="an-grid an-grid--2">
+  <section class="card an-card" aria-labelledby="lessons-title">
+    <div class="an-card__head"><h2 class="section-title" id="lessons-title">Топ-5 уроков</h2>
+      <a class="linkbtn" href="{% url 'analytics_export' 'top_lessons' %}?scope=own">CSV</a></div>
+    {% include "analytics/_top_lessons.html" %}
+  </section>
+
+  <section class="card an-card" aria-labelledby="progress-title">
+    <div class="an-card__head"><h2 class="section-title" id="progress-title">Прогресс студентов</h2>
+      <a class="linkbtn" href="{% url 'analytics_export' 'progress' %}?scope=own">CSV</a></div>
+    {% if progress %}
+    <div class="table-wrap an-scroll"><table class="table table--compact">
+      <thead><tr><th scope="col">Студент</th><th scope="col">Урок</th><th scope="col">Статус</th><th scope="col">Позиция</th></tr></thead>
+      <tbody>{% for p in progress %}<tr>
+        <td>{{ p.user.last_name }} {{ p.user.first_name }}</td>
+        <td>{{ p.video.lesson.course.title|truncatechars:24 }} · {{ p.video.lesson.order_num }}</td>
+        <td><span class="status{% if p.status == 'watched' %} status--ready{% endif %}">{{ p.get_status_display }}</span></td>
+        <td>{{ p.current_position_seconds|timecode }}{% if p.video.duration_seconds %} / {{ p.video.duration_seconds|timecode }}{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% if progress_total > progress|length %}<p class="field__help">Показаны первые {{ progress|length }} из {{ progress_total }} — полный список в CSV.</p>{% endif %}
+    {% else %}<p class="muted">Студенты ещё не смотрели видео ваших курсов.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/analytics.js' %}" defer></script>{% endblock %}

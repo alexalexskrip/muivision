@@ -1,0 +1,1 @@
+{% if user.is_moderator and video.uploaded_by_id != user.pk %}<a class="btn btn--light" href="{% url 'moderation_review' video.uid %}">К проверке</a>{% else %}<a class="btn btn--light" href="{% url 'studio_edit' video.uid %}">К видео</a>{% endif %}

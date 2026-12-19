@@ -1,0 +1,8 @@
+{% if completion %}
+<div class="table-wrap"><table class="table table--compact">
+  <thead><tr><th scope="col">Видео</th><th scope="col">Учащихся</th><th scope="col">Средняя позиция</th><th scope="col">Досмотр</th></tr></thead>
+  <tbody>{% for r in completion %}<tr><td>{{ r.video.title|truncatechars:48 }}</td><td>{{ r.learners }}</td>
+    <td>{{ r.avg_position|timecode }} из {{ r.duration|timecode }}</td>
+    <td><span class="meter meter--inline" aria-hidden="true"><span style="width: {{ r.completion|floatformat:0 }}%"></span></span> {{ r.completion|floatformat:0 }} %</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="muted">Учащиеся ещё не смотрели видео.</p>{% endif %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Новый курс{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Новый курс</h1>
+  <a class="btn btn--light" href="{% url 'studio_courses' %}">Мои курсы</a>
+</div>
+<form method="post" class="card studio-form studio-form--narrow">
+  {% csrf_token %}
+  {% for field in form %}{% include "studio/_form_field.html" %}{% endfor %}
+  <div class="studio-form__actions">
+    <button type="submit" class="btn">Создать курс</button>
+    <a href="{% url 'studio_courses' %}" class="btn btn--light">Отмена</a>
+  </div>
+</form>
+{% endblock %}

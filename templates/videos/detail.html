@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static l10n %}
+{% block title %}{{ video.title }}{% endblock %}
+{% block content %}
+<div class="watch">
+  <section class="watch__main">
+    {% if preview %}
+    <p class="notice" role="status">Предпросмотр: видео пока не видно студентам
+      ({{ video.get_status_display|lower }}, модерация: {{ video.get_moderation_status_display|lower }}{% if not video.is_published %}, черновик{% endif %}).</p>
+    {% endif %}
+
+    {% if video.status == 'ready' %}
+      {% include "videos/_player.html" %}
+    {% else %}
+      <div class="player player--placeholder"><p>Видео ещё обрабатывается ({{ video.get_status_display|lower }}).</p></div>
+    {% endif %}
+
+    <h1 class="watch__title">{{ video.title }}</h1>
+    <p class="muted">
+      {{ video.views_count|views_ru }} · {{ video.published_at|default:video.created_at|date:"j E Y" }}
+      {% if sign_track or signer_url %} · <span class="badge badge--sign badge--inline"><svg class="icon icon--sm"><use href="#i-sign"/></svg>Есть сурдоперевод</span>{% endif %}
+      {% if subtitles %} · <span class="badge badge--inline"><svg class="icon icon--sm"><use href="#i-cc"/></svg>Субтитры</span>{% endif %}
+    </p>
+
+    {% if transcript %}
+    <details class="card transcript" data-transcript>
+      <summary>
+        <span class="section-title">Расшифровка лекции</span>
+        <span class="muted">{% if transcript.source == 'asr' %}распознано автоматически, возможны неточности{% else %}{{ transcript.get_source_display|lower }}{% endif %}</span>
+      </summary>
+      <div class="transcript__tools">
+        <label class="visually-hidden" for="tr-search">Поиск по расшифровке</label>
+        <input id="tr-search" class="field__input" type="search" placeholder="Найти в расшифровке" data-transcript-search>
+        <span class="muted" data-transcript-count aria-live="polite"></span>
+      </div>
+      <ol class="transcript__list" data-transcript-list>
+        {% for seg in transcript.segments %}
+        <li data-start="{{ seg.start|unlocalize }}" data-end="{{ seg.end|unlocalize }}">
+          <button type="button" class="transcript__time" data-seek-to="{{ seg.start|unlocalize }}">{{ seg.start|timecode }}</button>
+          <span class="transcript__text">{{ seg.text }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </details>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <section class="card bookmarks" aria-labelledby="bm-title" data-bookmarks>
+      <h2 class="section-title" id="bm-title">Мои закладки</h2>
+      <form class="bookmarks__form" data-bookmark-form>
+        <label class="visually-hidden" for="bm-note">Заметка к закладке</label>
+        <input id="bm-note" class="field__input" name="note" maxlength="255" placeholder="Заметка (необязательно)">
+        <button type="submit" class="btn btn--sm">Закладка на <span data-bm-time>0:00</span></button>
+      </form>
+      <ul class="bookmarks__list" data-bookmark-list>
+        {% for bm in bookmarks %}
+        <li data-id="{{ bm.pk }}" data-position="{{ bm.position_seconds }}">
+          <button type="button" class="bookmarks__time" data-seek-to="{{ bm.position_seconds }}">{{ bm.position_seconds|timecode }}</button>
+          <span class="bookmarks__note">{{ bm.note }}</span>
+          <button type="button" class="linkbtn" data-bm-delete aria-label="Удалить закладку">Удалить</button>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="muted bookmarks__empty" data-bookmark-empty{% if bookmarks %} hidden{% endif %}>Закладок пока нет. Нажмите B во время просмотра, чтобы отметить важный момент.</p>
+    </section>
+    {% endif %}
+
+    <div class="card watch__info">
+      <p><strong>{{ video.uploaded_by }}</strong>
+        {% if video.lesson %} · <a href="{% url 'course_detail' video.lesson.course_id %}">{{ video.lesson.course.title }}</a>, урок {{ video.lesson.order_num }}{% endif %}</p>
+      {% if video.description %}<p>{{ video.description|linebreaksbr }}</p>{% endif %}
+      {% if video.tags.all %}<p class="muted">{% for t in video.tags.all %}#{{ t.name }} {% endfor %}</p>{% endif %}
+    </div>
+  </section>
+  <aside class="watch__side" aria-label="Похожие видео">
+    <h2 class="section-title">Далее</h2>
+    {% for video in related %}{% include "videos/_card.html" %}{% empty %}<p class="muted">Похожих видео нет.</p>{% endfor %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/hls.js/hls.min.js' %}" defer></script>
+<script src="{% static 'js/player.js' %}" defer></script>
+{% if sign_track or signer_url %}
+<script src="{% static 'js/avatar.js' %}" defer></script>
+<script src="{% static 'js/sign-window.js' %}" defer></script>
+{% endif %}
+{% endblock %}

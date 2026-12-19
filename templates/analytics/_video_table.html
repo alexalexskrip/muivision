@@ -1,0 +1,16 @@
+{% if rows %}
+<div class="table-wrap"><table class="table table--compact">
+  <thead><tr><th scope="col">Видео</th><th scope="col">Просмотры</th><th scope="col">Зрители</th><th scope="col">Часы</th><th scope="col">Досмотр</th><th scope="col">С сурдопереводом</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a href="{% url 'studio_video_analytics' r.video.uid %}?days={{ period.days }}">{{ r.video.title }}</a>
+        {% if r.video.lesson %}<br><small class="muted">{{ r.video.lesson.course.title }} · урок {{ r.video.lesson.order_num }}</small>{% endif %}</td>
+      <td>{{ r.views|intcomma }}</td><td>{{ r.viewers }}</td><td>{{ r.hours|floatformat:"-1" }}</td>
+      <td><span class="meter meter--inline" aria-hidden="true"><span style="width: {{ r.completion }}%"></span></span> {{ r.completion }} %</td>
+      <td>{{ r.sign_share }} %</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted">Видео пока нет.</p>{% endif %}

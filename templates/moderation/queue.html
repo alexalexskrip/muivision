@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Модерация{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Модерация</h1>
+  {% if tab == 'pending' and page_obj.object_list %}
+  <a class="btn" href="{% url 'moderation_review' page_obj.object_list.0.uid %}">Начать проверку</a>
+  {% endif %}
+</div>
+<p class="muted">Видео видно студентам только после одобрения. Сурдоперевод в режиме «с проверкой человеком»
+  появляется у студентов после утверждения дорожки.</p>
+
+<nav class="tabs" aria-label="Разделы модерации">
+  {% for value, label in tabs %}
+  <a href="?tab={{ value }}" class="tabs__item{% if tab == value %} is-active{% endif %}"{% if tab == value %} aria-current="page"{% endif %}>
+    {{ label }}{% if value == 'pending' and moderation_counts.videos %} <span class="count">{{ moderation_counts.videos }}</span>{% endif %}{% if value == 'signs' and moderation_counts.signs %} <span class="count">{{ moderation_counts.signs }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+
+{% if tab == 'history' %}
+  <p><a href="?tab=history{% if not request.GET.mine %}&mine=1{% endif %}" class="linkbtn">{% if request.GET.mine %}Все решения{% else %}Только мои решения{% endif %}</a></p>
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Видео</th><th scope="col">Решение</th><th scope="col">Комментарий</th><th scope="col">Модератор</th><th scope="col">Дата</th></tr></thead>
+    <tbody>
+    {% for r in page_obj.object_list %}
+      <tr>
+        <td><a href="{% url 'moderation_review' r.video.uid %}">{{ r.video.title }}</a></td>
+        <td><span class="status status--mod-{{ r.decision }}">{{ r.get_decision_display }}</span>{% if r.sign_approved %}<br><small class="muted">+ сурдоперевод</small>{% endif %}</td>
+        <td>{{ r.comment|truncatechars:120|default:"—" }}</td>
+        <td>{{ r.moderator.get_full_name|default:r.moderator }}</td>
+        <td>{{ r.created_at|date:"d.m.Y H:i" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "_pagination.html" %}
+  {% else %}<p class="card empty">Решений пока нет.</p>{% endif %}
+
+{% else %}
+  {% if tab == 'pending' and processing %}<p class="field__help">Ещё {{ processing }} видео обрабатыва{{ processing|plural:"ется,ются,ются" }} — появ{{ processing|plural:"ится,ятся,ятся" }} в очереди после обработки.</p>{% endif %}
+  {% if page_obj.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Видео</th><th scope="col">Автор</th><th scope="col">Режим ИИ</th><th scope="col">Загружено</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
+    <tbody>
+    {% for v in page_obj.object_list %}
+      <tr>
+        <td>
+          <div class="studio-video">
+            <span class="studio-video__thumb">{% if v.thumbnail %}<img src="{{ v.thumbnail.url }}" alt="">{% endif %}</span>
+            <span><a href="{% url 'moderation_review' v.uid %}"><strong>{{ v.title }}</strong></a><br>
+              <small class="muted">{% if v.lesson %}{{ v.lesson.course.title }} · урок {{ v.lesson.order_num }}{% else %}вне курса{% endif %}{% if v.duration_seconds %} · {{ v.duration_display }}{% endif %}
+              {% if v.review_count %} · повторная проверка{% endif %}</small></span>
+          </div>
+        </td>
+        <td>{{ v.uploaded_by.get_full_name|default:v.uploaded_by }}</td>
+        <td>{{ v.get_ai_mode_display }}{% if v.sign_review %}<br><span class="status status--sign-review">глоссы ждут проверки</span>{% endif %}</td>
+        <td>{{ v.created_at|date:"d.m.Y H:i" }}</td>
+        <td class="table__actions">
+          <a href="{% url 'moderation_review' v.uid %}">Проверить</a>
+          {% if tab == 'signs' %}
+          <form method="post" action="{% url 'moderation_approve_sign' v.uid %}">{% csrf_token %}
+            <button class="linkbtn" type="submit">Утвердить сурдоперевод</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "_pagination.html" %}
+  {% else %}
+  <p class="card empty">{% if tab == 'pending' %}Очередь пуста — все видео проверены.{% elif tab == 'signs' %}Нет дорожек, ожидающих проверки.{% else %}Здесь пусто.{% endif %}</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

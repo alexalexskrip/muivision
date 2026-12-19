@@ -1,0 +1,24 @@
+{# Поля описания видео — общие для загрузки и редактирования #}
+{% for field in form.visible_fields %}
+  {% if field.name in "title,description,lesson,category,tags_text,speech_language" %}
+  <div class="field">
+    <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>
+    {{ field }}
+    {% if field.help_text %}<p class="field__help">{{ field.help_text }}</p>{% endif %}
+    {% for e in field.errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+  </div>
+  {% endif %}
+{% endfor %}
+
+<fieldset class="radios">
+  <legend>Режим ИИ-сурдоперевода</legend>
+  {% for radio in form.ai_mode %}
+  <label class="field__check">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>
+  {% endfor %}
+  <p class="field__help">Автоматический — перевод публикуется сразу; с проверкой — после проверки модератором; ручной — вы загружаете готовое видео переводчика.</p>
+  {% for e in form.ai_mode.errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+</fieldset>
+
+<div class="field">
+  <label class="field__check">{{ form.publish }} <span>{{ form.publish.label }}</span></label>
+</div>

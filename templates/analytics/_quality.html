@@ -1,0 +1,35 @@
+{# Доступность и качество ИИ. Параметры: access, asr, sign #}
+<div class="an-grid">
+  <section class="card an-card" aria-labelledby="access-title">
+    <h2 class="section-title" id="access-title">Доступность контента</h2>
+    <dl class="an-list">
+      <div><dt>Опубликованных видео</dt><dd>{{ access.published }}</dd></div>
+      <div><dt>С сурдопереводом</dt><dd>{{ access.with_sign }} · <strong>{{ access.sign_share }} %</strong></dd></div>
+      <div class="an-list__bar"><span class="meter" aria-hidden="true"><span style="width: {{ access.sign_share }}%"></span></span></div>
+      <div><dt>С субтитрами</dt><dd>{{ access.with_subtitles }} · <strong>{{ access.subtitles_share }} %</strong></dd></div>
+      <div class="an-list__bar"><span class="meter" aria-hidden="true"><span style="width: {{ access.subtitles_share }}%"></span></span></div>
+    </dl>
+    {% if access.without_sign %}<p class="field__help">Без сурдоперевода: {{ access.without_sign }} — проверьте режим ИИ и очередь модерации.</p>{% endif %}
+  </section>
+
+  <section class="card an-card" aria-labelledby="asr-title">
+    <h2 class="section-title" id="asr-title">Качество распознавания речи</h2>
+    <dl class="an-list">
+      <div><dt>Средняя уверенность модели</dt><dd>{% if asr.avg_confidence is not None %}<strong>{{ asr.avg_confidence|floatformat:2 }}</strong>{% else %}—{% endif %}</dd></div>
+      <div><dt>Реплик с низкой уверенностью</dt><dd>{{ asr.low_share }} % <span class="muted">из {{ asr.segments }}</span></dd></div>
+      <div><dt>Исправлено человеком</dt><dd>{{ asr.edited_share }} % <span class="muted">({{ asr.edited }} из {{ asr.asr|add:asr.edited }})</span></dd></div>
+      <div><dt>Загружено вручную</dt><dd>{{ asr.manual }}</dd></div>
+    </dl>
+    <p class="field__help">Низкая уверенность — меньше 0,6: такие реплики подсвечиваются в редакторе субтитров.</p>
+  </section>
+
+  <section class="card an-card" aria-labelledby="sign-title">
+    <h2 class="section-title" id="sign-title">Сурдоперевод (глоссы)</h2>
+    <dl class="an-list">
+      <div><dt>Дорожек</dt><dd>{{ sign.tracks }} <span class="muted">· готово {{ sign.ready }}, на проверке {{ sign.review }}</span></dd></div>
+      <div><dt>Покрытие словарём жестов</dt><dd>{% if sign.coverage is not None %}<strong>{{ sign.coverage }} %</strong>{% else %}—{% endif %}</dd></div>
+      <div><dt>Исправлено вручную</dt><dd>{{ sign.edited_share }} %</dd></div>
+    </dl>
+    <p class="field__help">Слова вне словаря показываются дактилем — пополнение словаря повышает покрытие.</p>
+  </section>
+</div>

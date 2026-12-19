@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load static l10n %}
+{% block title %}Проверка: {{ video.title }}{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Проверка видео</h1>
+  <a class="btn btn--light" href="{% url 'moderation' %}">К очереди</a>
+</div>
+<p class="muted">
+  <span class="status status--mod-{{ video.moderation_status }}">{{ video.get_moderation_status_display }}</span>
+  {% if position %} · {{ position.0 }} из {{ position.1 }} в очереди{% endif %}
+</p>
+
+<div class="review-layout">
+  <section class="review-main">
+    {% if video.status == 'ready' %}
+      {% include "videos/_player.html" %}
+    {% else %}
+      <div class="player player--placeholder"><p>Видео ещё обрабатывается ({{ video.get_status_display|lower }}).</p></div>
+    {% endif %}
+    <h2 class="watch__title">{{ video.title }}</h2>
+    <dl class="facts facts--row review-facts">
+      <div><dt>Автор</dt><dd>{{ video.uploaded_by.get_full_name|default:video.uploaded_by }}</dd></div>
+      <div><dt>Курс</dt><dd>{% if video.lesson %}{{ video.lesson.course.title }}, урок {{ video.lesson.order_num }}{% else %}вне курса{% endif %}</dd></div>
+      <div><dt>Категория</dt><dd>{{ video.category|default:"—" }}</dd></div>
+      <div><dt>Длительность</dt><dd>{{ video.duration_display|default:"—" }}</dd></div>
+      <div><dt>Публикация</dt><dd>{% if video.is_published %}сразу после одобрения{% else %}черновик{% endif %}</dd></div>
+    </dl>
+    {% if tags %}<p>{% for t in tags %}<span class="badge badge--inline">#{{ t.name }}</span> {% endfor %}</p>{% endif %}
+    <div class="card review-desc">{% if video.description %}{{ video.description|linebreaks }}{% else %}<p class="muted">Описания нет.</p>{% endif %}</div>
+
+    {% if transcript %}
+    <details class="card transcript" data-transcript>
+      <summary>Расшифровка ({{ transcript.get_source_display|lower }})</summary>
+      <ol class="transcript__list" data-transcript-list>
+        {% for seg in transcript.segments %}
+        <li data-start="{{ seg.start|unlocalize }}" data-end="{{ seg.end|unlocalize }}">
+          <button type="button" class="transcript__time" data-seek-to="{{ seg.start|unlocalize }}">{{ seg.start|timecode }}</button>
+          <span class="transcript__text">{{ seg.text }}{% if seg.confidence is not None and seg.confidence < 0.6 %} <span class="badge badge--inline" title="Низкая уверенность распознавания">?</span>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </details>
+    {% endif %}
+  </section>
+
+  <aside class="review-side">
+    <section class="card">
+      <h2 class="section-title">Субтитры</h2>
+      {% for s in sub_info %}
+      <p><strong>{{ s.sub.language|upper }}</strong> — {{ s.sub.get_source_display|lower }}, {{ s.count }} реплик{% if s.sub.confidence %}, уверенность {{ s.sub.confidence|floatformat:2 }}{% endif %}
+        {% if s.low %}<br><span class="field__error">{{ s.low }} реплик с низкой уверенностью распознавания</span>{% endif %}</p>
+      {% empty %}<p class="muted">Субтитров нет.</p>{% endfor %}
+      <p><a class="btn btn--light btn--sm" href="{% url 'studio_subtitles' video.uid %}">Исправить субтитры</a></p>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Сурдоперевод</h2>
+      {% if video.ai_mode == 'manual' %}
+        <p>Ручной режим: {% if video.signer_file %}загружено видео переводчика — оно показано в окне плеера.{% else %}<span class="field__error">видео переводчика не загружено.</span>{% endif %}</p>
+      {% elif track %}
+        <p><span class="status status--sign-{{ track.status }}">{{ track.get_status_display }}</span>
+          {% if track.edited_manually %}<span class="badge badge--inline">исправлено вручную</span>{% endif %}</p>
+        {% if gloss_metrics.glosses is not None %}
+        <p class="muted">{{ gloss_metrics.glosses }} жестов · покрытие словарём {% widthratio gloss_metrics.coverage 1 100 %} %
+          · дактилем {{ gloss_metrics.fingerspelled }}</p>
+        {% endif %}
+        <p><a class="btn btn--light btn--sm" href="{% url 'studio_sign' video.uid %}">Проверить и исправить глоссы</a></p>
+        {% if track.status == 'review' and video.moderation_status == 'approved' %}
+        <form method="post" action="{% url 'moderation_approve_sign' video.uid %}">{% csrf_token %}
+          <input type="hidden" name="back" value="review">
+          <button class="btn btn--sm" type="submit">Утвердить сурдоперевод</button></form>
+        {% endif %}
+      {% else %}
+        <p class="muted">Дорожки нет.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Решение</h2>
+      <form method="post" class="decision" novalidate>
+        {% csrf_token %}
+        <fieldset class="decision__choices">
+          <legend class="visually-hidden">Решение по видео</legend>
+          {% for radio in form.decision %}
+          <label class="decision__choice decision__choice--{{ radio.data.value }}">{{ radio.tag }} {{ radio.choice_label }}</label>
+          {% endfor %}
+          {% for e in form.decision.errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+        </fieldset>
+        <div class="field">
+          <label for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
+          {{ form.comment }}
+          <p class="field__help">{{ form.comment.help_text }}</p>
+          {% for e in form.comment.errors %}<p class="field__error" role="alert">{{ e }}</p>{% endfor %}
+        </div>
+        {% if track.status == 'review' %}
+        <label class="check">{{ form.approve_sign }} {{ form.approve_sign.label }}</label>
+        {% endif %}
+        <div class="decision__actions">
+          <button class="btn" type="submit" name="next" value="1">Сохранить и к следующему</button>
+          <button class="btn btn--light" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </section>
+
+    {% if reviews %}
+    <section class="card">
+      <h2 class="section-title">История проверок</h2>
+      <ul class="joblog">
+        {% for r in reviews %}
+        <li><span class="status status--mod-{{ r.decision }}">{{ r.get_decision_display }}</span> — {{ r.moderator.get_full_name|default:r.moderator }}
+          {% if r.comment %}<br>{{ r.comment|linebreaksbr }}{% endif %}
+          <small class="muted">{{ r.created_at|date:"d.m.Y H:i" }}</small></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if video.status == 'ready' %}
+<script src="{% static 'vendor/hls.js/hls.min.js' %}" defer></script>
+<script src="{% static 'js/player.js' %}" defer></script>
+{% if sign_track or signer_url %}
+<script src="{% static 'js/avatar.js' %}" defer></script>
+<script src="{% static 'js/sign-window.js' %}" defer></script>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Мои видео{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Мои видео</h1>
+  <a class="btn btn--light" href="{% url 'studio_analytics' %}"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> Статистика</a>
+  <a class="btn btn--upload" href="{% url 'video_upload' %}"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg> Загрузить видео</a>
+</div>
+
+<nav class="tabs" aria-label="Фильтр по статусу">
+  <a href="{% url 'studio' %}" class="tabs__item{% if not status %} is-active{% endif %}">Все</a>
+  {% for value, label in statuses %}
+  <a href="?status={{ value }}" class="tabs__item{% if status == value %} is-active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="table" data-studio-table data-status-url="{% url 'studio_status' %}">
+  <thead>
+    <tr><th scope="col">Видео</th><th scope="col">Обработка</th><th scope="col">Модерация</th><th scope="col">Публикация</th><th scope="col">Просмотры</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr>
+  </thead>
+  <tbody>
+  {% for video, state in rows %}
+    <tr data-uid="{{ video.uid }}" data-status="{{ state.status }}" data-busy="{{ state.busy|yesno:'1,0' }}">
+      <td>
+        <div class="studio-video">
+          <span class="studio-video__thumb">{% if video.thumbnail %}<img src="{{ video.thumbnail.url }}" alt="">{% endif %}</span>
+          <span>
+            <a href="{{ video.get_absolute_url }}"><strong>{{ video.title }}</strong></a><br>
+            <small class="muted">{% if video.lesson %}{{ video.lesson.course.title }} · урок {{ video.lesson.order_num }}{% else %}вне курса{% endif %}
+              · {{ video.created_at|date:"d.m.Y H:i" }}{% if video.duration_seconds %} · {{ video.duration_display }}{% endif %}</small>
+          </span>
+        </div>
+      </td>
+      <td data-state>
+        <span class="status status--{{ state.status }}" data-state-label>{{ state.status_display }}</span>
+        {% if state.status == 'uploaded' or state.status == 'processing' %}
+          <div class="progress" aria-hidden="true"><span data-state-bar style="width: {{ state.percent }}%"></span></div>
+          <small class="muted" data-state-text>{{ state.percent }} %{% if state.stage %} · {{ state.stage }}{% endif %}</small>
+        {% elif state.status == 'error' %}
+          <small class="field__error">{{ state.error }}</small>
+          <form method="post" action="{% url 'studio_retry' video.uid %}">{% csrf_token %}<button class="linkbtn" type="submit">Повторить</button></form>
+        {% endif %}
+        {% if state.ai_text %}<small class="muted ai-state" data-ai-text>{{ state.ai_text }}</small>{% endif %}
+        {% if state.ai_failed %}
+          <small class="field__error ai-state">{{ state.ai_failed }}: ошибка</small>
+          <form method="post" action="{% url 'studio_asr' video.uid %}">{% csrf_token %}<button class="linkbtn" type="submit">Повторить распознавание</button></form>
+        {% endif %}
+      </td>
+      <td><span class="status status--mod-{{ video.moderation_status }}">{{ video.get_moderation_status_display }}</span></td>
+      <td>
+        <form method="post" action="{% url 'studio_publish' video.uid %}">{% csrf_token %}
+          <button class="linkbtn" type="submit" aria-label="{% if video.is_published %}Снять с публикации{% else %}Опубликовать{% endif %}: {{ video.title }}">
+            {% if video.is_published %}Опубликовано{% else %}Черновик{% endif %}
+          </button>
+        </form>
+      </td>
+      <td>{{ video.views_count }}</td>
+      <td class="table__actions">
+        <a href="{% url 'studio_edit' video.uid %}">Изменить</a>
+        {% if video.status == 'ready' %}<br><a href="{% url 'studio_subtitles' video.uid %}">Субтитры</a>
+        <br><a href="{% url 'studio_sign' video.uid %}">Сурдоперевод</a>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "_pagination.html" %}
+{% else %}
+<p class="card empty">Здесь появятся ваши видео. <a href="{% url 'video_upload' %}">Загрузите первое</a>.</p>
+{% endif %}
+<p class="field__help">Видео видно студентам, когда оно обработано, одобрено модератором и опубликовано.</p>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/studio.js' %}" defer></script>{% endblock %}

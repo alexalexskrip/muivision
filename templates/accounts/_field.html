@@ -1,0 +1,12 @@
+{# Поле формы: подпись скрыта визуально (но читается скринридером), плейсхолдер как на макете. Django сам добавляет aria-invalid при ошибке. #}
+<div class="field{% if field.errors %} field--error{% endif %}">
+  {% if field.widget_type == 'checkbox' %}
+    <label class="field__check">{{ field }} <span>{{ field.label }}</span></label>
+  {% else %}
+    <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+  {% endif %}
+  {% for error in field.errors %}
+    <p class="field__error" role="alert">{{ error }}</p>
+  {% endfor %}
+</div>

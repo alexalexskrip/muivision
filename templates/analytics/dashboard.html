@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Аналитика{% endblock %}
+{% block content %}
+<div class="studio-head">
+  <h1>Аналитика</h1>
+</div>
+{% include "analytics/_toolbar.html" %}
+
+{% include "analytics/_views_block.html" with export_scope="" %}
+
+<section class="card an-card" aria-labelledby="videos-title">
+  <div class="an-card__head">
+    <h2 class="section-title" id="videos-title">Самые просматриваемые видео</h2>
+    <a class="linkbtn" href="{% url 'analytics_export' 'videos' %}?days={{ period.days }}">CSV</a>
+  </div>
+  {% include "analytics/_video_table.html" with rows=top_videos %}
+</section>
+
+{% include "analytics/_quality.html" %}
+
+<section class="card an-card" aria-labelledby="load-title">
+  <div class="an-card__head">
+    <h2 class="section-title" id="load-title">Нагрузка на ИИ-модуль</h2>
+    <a class="linkbtn" href="{% url 'analytics_export' 'ai_load' %}?days={{ period.days }}">CSV</a>
+  </div>
+  <p class="muted">Сейчас: в очереди {{ load.queued }}, выполняется {{ load.running }} · за период задач {{ load.total }}, с ошибкой {{ load.failed_total }}</p>
+  {% if load.rows %}
+  <div class="chart-wrap" data-chart>{{ load_chart }}</div>
+  <p class="chart-caption">Минуты работы обработчика по дням (транскодирование, распознавание речи, глоссирование).</p>
+  <div class="table-wrap"><table class="table table--compact">
+    <thead><tr><th scope="col">Задача</th><th scope="col">Всего</th><th scope="col">Ошибок</th><th scope="col">Среднее время</th><th scope="col">Занятость</th><th scope="col">Аудио</th><th scope="col">Скорость</th></tr></thead>
+    <tbody>
+    {% for r in load.rows %}
+      <tr><th scope="row">{{ r.label }}</th><td>{{ r.total }}</td><td>{% if r.failed %}<span class="status status--error">{{ r.failed }}</span>{% else %}0{% endif %}</td>
+        <td>{% if r.avg_seconds is not None %}{{ r.avg_seconds }} с{% else %}—{% endif %}</td><td>{{ r.busy_minutes }} мин</td>
+        <td>{% if r.audio_minutes %}{{ r.audio_minutes }} мин{% else %}—{% endif %}</td>
+        <td>{% if r.realtime_factor %}×{{ r.realtime_factor }} к реальному времени{% else %}—{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">За период задач обработки не было.</p>{% endif %}
+</section>
+
+<h2 class="an-section">Отчёты для руководства</h2>
+<div class="an-grid an-grid--2">
+  <section class="card an-card" aria-labelledby="inst-title">
+    <div class="an-card__head"><h3 class="section-title" id="inst-title">Институты: пользователи и курсы</h3>
+      <a class="linkbtn" href="{% url 'analytics_export' 'institutes' %}">CSV</a></div>
+    <div class="table-wrap"><table class="table table--compact">
+      <thead><tr><th scope="col">Институт</th><th scope="col">Пользователей</th><th scope="col">Курсов</th></tr></thead>
+      <tbody>{% for r in institutes %}<tr><td>{{ r.name }}</td><td>{{ r.user_count }}</td><td>{{ r.course_count }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card an-card" aria-labelledby="courses-title">
+    <div class="an-card__head"><h3 class="section-title" id="courses-title">Активные курсы</h3>
+      <a class="linkbtn" href="{% url 'analytics_export' 'courses' %}">CSV</a></div>
+    <div class="table-wrap"><table class="table table--compact">
+      <thead><tr><th scope="col">Курс</th><th scope="col">Преподаватель</th><th scope="col">Уроков</th><th scope="col">Видео</th></tr></thead>
+      <tbody>{% for r in courses %}<tr><td><a href="{% url 'course_detail' r.pk %}">{{ r.title }}</a><br><small class="muted">{{ r.institute__name }}</small></td>
+        <td>{{ r.teacher__last_name }} {{ r.teacher__first_name }}</td><td>{{ r.lesson_count }}</td><td>{{ r.video_count }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="card an-card" aria-labelledby="lessons-title">
+    <div class="an-card__head"><h3 class="section-title" id="lessons-title">Топ-5 уроков</h3>
+      <a class="linkbtn" href="{% url 'analytics_export' 'top_lessons' %}">CSV</a></div>
+    {% include "analytics/_top_lessons.html" %}
+  </section>
+
+  <section class="card an-card" aria-labelledby="compl-title">
+    <div class="an-card__head"><h3 class="section-title" id="compl-title">Досмотр видео учащимися</h3>
+      <a class="linkbtn" href="{% url 'analytics_export' 'completion' %}">CSV</a></div>
+    {% include "analytics/_completion.html" %}
+  </section>
+</div>
+
+<section class="card an-card" aria-labelledby="audit-title">
+  <div class="an-card__head"><h2 class="section-title" id="audit-title">Журнал действий</h2>
+    <a class="linkbtn" href="{% url 'admin:accounts_auditlog_changelist' %}">Весь журнал</a></div>
+  <div class="table-wrap"><table class="table table--compact">
+    <thead><tr><th scope="col">Время</th><th scope="col">Пользователь</th><th scope="col">Действие</th><th scope="col">Объект</th></tr></thead>
+    <tbody>{% for a in audit %}<tr><td>{{ a.created_at|date:"d.m H:i" }}</td><td>{{ a.user|default:"—" }}</td><td><code>{{ a.action }}</code></td><td>{{ a.object_type }} {{ a.object_id }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/analytics.js' %}" defer></script>{% endblock %}

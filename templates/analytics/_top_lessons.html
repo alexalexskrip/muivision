@@ -1,0 +1,9 @@
+{% if top_lessons %}
+<ol class="an-rank">
+  {% for r in top_lessons %}
+  <li><span>{{ r.order_num }}. {{ r.title }}<br><small class="muted">{{ r.course__title }}</small></span>
+    <strong>{{ r.view_count }}</strong></li>
+  {% endfor %}
+</ol>
+<p class="field__help">Число учащихся, досмотревших видео урока до конца.</p>
+{% else %}<p class="muted">Досмотренных уроков пока нет.</p>{% endif %}
